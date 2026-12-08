@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop — SriLabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--crimson:#8B1A1A;--gold:#C9973A;--deep:#1C0A00;--ivory:#FAF5ED;--warm:#F2E8D5;--muted:#8A7968;--border:rgba(139,26,26,0.18);--radius:2px}
+*,::before,::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ivory);color:var(--deep);font-family:'Jost',sans-serif;font-weight:300;letter-spacing:.02em}
+a{text-decoration:none;color:inherit}
+img{max-width:100%;display:block}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:200;background:var(--ivory);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 5vw;height:68px;backdrop-filter:blur(12px)}
+.nav-links{display:flex;gap:2.5rem;list-style:none}
+.nav-links a{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:400;position:relative;padding-bottom:2px}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--crimson);transition:width .3s}
+.nav-links a:hover::after,.nav-links a.active::after{width:100%}
+.nav-logo a{display:block;height:85px;width:auto}.nav-logo img{height:85px;width:auto;object-fit:contain}
+.nav-actions{display:flex;align-items:center;gap:1.4rem}
+.nav-cart{background:none;border:none;cursor:pointer;color:var(--deep);display:flex;align-items:center;gap:.4rem;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;position:relative}
+.nav-cart svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+.cart-badge{position:absolute;top:-6px;right:-8px;background:var(--crimson);color:#fff;width:18px;height:18px;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;display:none}
+
+/* SHOP HERO */
+.shop-hero{background:var(--warm);padding:3.5rem 5vw 2.5rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+.shop-hero-text h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3.2rem);font-weight:300;margin-bottom:.5rem}
+.shop-hero-text p{font-size:13px;color:var(--muted)}
+.shop-count{font-size:12px;color:var(--muted);letter-spacing:.1em}
+
+/* CATEGORY TABS */
+.category-tabs{background:var(--ivory);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0;padding:0 5vw;position:sticky;top:68px;z-index:100;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.category-tabs::-webkit-scrollbar{display:none}
+.cat-tab{padding:1.1rem 1.5rem;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;border:none;background:none;color:var(--muted);font-family:'Jost',sans-serif;border-bottom:2px solid transparent;transition:all .25s;white-space:nowrap;flex-shrink:0}
+.cat-tab:hover{color:var(--deep)}
+.cat-tab.active{color:var(--crimson);border-bottom-color:var(--crimson)}
+
+/* SMART SECTIONS BAR */
+.smart-sections-bar{background:var(--ivory);border-bottom:1px solid var(--border);padding:0 5vw;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;align-items:center;gap:0}
+.smart-sections-bar::-webkit-scrollbar{display:none}
+.smart-tab{padding:.9rem 1.4rem;font-size:10px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;border:none;background:none;font-family:'Jost',sans-serif;color:var(--muted);border-bottom:2px solid transparent;transition:all .25s;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:.4rem}
+.smart-tab:hover{color:var(--deep)}
+.smart-tab.active{color:var(--crimson);border-bottom-color:var(--crimson)}
+.smart-tab .tab-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.smart-tab.new-arrivals-tab .tab-dot{background:var(--gold)}
+.smart-tab.new-arrivals-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.smart-tab.trending-tab .tab-dot{background:#c0392b}
+.smart-tab.bestseller-tab .tab-dot{background:#2E7D32}
+
+/* SMART SECTION STRIPS */
+.smart-section-strip{padding:1.5rem 5vw 0;background:var(--ivory);display:none}
+.smart-section-strip.visible{display:block}
+.sss-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.sss-title{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:400}
+.sss-subtitle{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.sss-scroll{display:flex;gap:1rem;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1rem}
+.sss-scroll::-webkit-scrollbar{display:none}
+.sss-card{flex-shrink:0;width:140px;cursor:pointer}
+.sss-card .sss-thumb{position:relative;aspect-ratio:3/4;overflow:hidden;background:var(--warm);border-radius:var(--radius)}
+.sss-card .sss-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.sss-card:hover .sss-thumb img{transform:scale(1.06)}
+.sss-card .sss-badge{position:absolute;top:8px;left:8px;font-size:8px;letter-spacing:.12em;padding:3px 8px;text-transform:uppercase;font-family:'Jost',sans-serif;font-weight:400}
+.sss-card .new-badge{background:var(--gold);color:var(--deep)}
+.sss-card .trend-badge{background:#c0392b;color:#fff}
+.sss-card .best-badge{background:#2E7D32;color:#fff}
+.sss-card .sss-info{padding:.5rem 0}
+.sss-card .sss-name{font-family:'Cormorant Garamond',serif;font-size:.9rem;line-height:1.3;margin-bottom:.25rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sss-card .sss-price{font-size:.8rem;color:var(--crimson)}
+.sss-divider{height:1px;background:var(--border);margin:0 5vw}
+
+/* PRODUCT GRID */
+.shop-wrap{padding:2.5rem 5vw 5rem;max-width:1500px;margin:0 auto}
+.product-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem}
+
+/* PRODUCT CARD */
+.product-card{cursor:pointer;background:var(--ivory);contain:layout style}
+.product-card:hover .product-thumb img{transform:scale(1.07)}
+.product-card:hover .product-overlay{opacity:1}
+.product-thumb{position:relative;aspect-ratio:3/4;overflow:hidden;background:var(--warm);border-radius:var(--radius)}
+.product-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.product-badge{position:absolute;top:12px;left:12px;background:var(--crimson);color:var(--ivory);font-size:9px;letter-spacing:.14em;padding:4px 10px;text-transform:uppercase;z-index:2}
+.stock-badge{position:absolute;top:12px;right:12px;background:var(--deep);color:var(--ivory);font-size:9px;letter-spacing:.1em;padding:4px 10px;text-transform:uppercase;z-index:2}
+.discount-badge{position:absolute;bottom:12px;left:12px;background:var(--gold);color:var(--deep);font-size:9px;letter-spacing:.1em;padding:4px 10px;text-transform:uppercase;z-index:2;font-weight:500}
+.product-overlay{position:absolute;inset:0;background:rgba(28,10,0,.35);display:flex;align-items:flex-end;padding:1rem;gap:.5rem;opacity:0;transition:opacity .3s;z-index:3}
+.quick-add-btn{flex:1;background:var(--ivory);color:var(--deep);border:none;padding:10px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;transition:all .2s}
+.quick-add-btn:hover{background:var(--crimson);color:var(--ivory)}
+@media(hover:none),(max-width:600px){.product-overlay{opacity:0!important;pointer-events:none}}
+.mobile-add-btn{display:none;width:100%;background:var(--deep);color:var(--ivory);border:none;padding:10px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;transition:background .2s;margin-top:.5rem;border-radius:var(--radius)}
+.mobile-add-btn:active{background:var(--crimson)}
+@media(hover:none),(max-width:600px){.mobile-add-btn{display:flex;align-items:center;justify-content:center}}
+.wl-btn{width:38px;height:38px;background:var(--ivory);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;color:var(--deep)}
+.wl-btn:hover,.wl-btn.active{background:var(--crimson);color:var(--ivory)}
+.wl-btn svg{width:16px;height:16px}
+.product-foot{padding:.875rem 0 .5rem}
+.product-tag-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.product-name{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:400;line-height:1.3;margin-bottom:.4rem}
+.product-price-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
+.product-price{font-size:.95rem;color:var(--crimson);font-weight:400}
+.product-orig{font-size:.8rem;text-decoration:line-through;color:var(--muted)}
+.product-save{font-size:.75rem;color:#2E7D32;letter-spacing:.05em}
+.product-colors{display:flex;gap:.35rem}
+.color-dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.12)}
+
+/* EMPTY STATE */
+.empty-products{grid-column:1/-1;text-align:center;padding:5rem 2rem;color:var(--muted)}
+.empty-products svg{margin:0 auto 1.5rem;display:block;opacity:.4}
+
+/* HAMBURGER MENU */
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;background:none;border:none;cursor:pointer;padding:8px;z-index:250;margin-right:12px}
+.hamburger span{width:22px;height:2px;background:var(--deep);transition:all .3s}
+.hamburger.active span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}
+.hamburger.active span:nth-child(2){opacity:0}
+.hamburger.active span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+.hamburger-overlay{position:fixed;inset:0;background:rgba(28,10,0,.5);z-index:298;opacity:0;pointer-events:none;transition:opacity .3s}
+.hamburger-overlay.open{opacity:1;pointer-events:all}
+.hamburger-drawer{position:fixed;left:0;top:0;bottom:0;width:280px;background:var(--ivory);z-index:299;transform:translateX(-100%);transition:transform .4s cubic-bezier(.25,.46,.45,.94);display:flex;flex-direction:column;padding:1.5rem;overflow-y:auto}
+.hamburger-drawer.open{transform:translateX(0)}
+.hamburger-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.hamburger-drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:400;margin:0}
+.hamburger-close{background:none;border:none;cursor:pointer;font-size:18px;color:var(--muted);padding:0;line-height:1}
+.hamburger-search{display:flex;gap:0;margin-bottom:1rem}
+.hamburger-search input{flex:1;padding:10px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:13px;background:var(--ivory);color:var(--deep);border-right:none}
+.hamburger-search input:focus{outline:none;border-color:var(--crimson)}
+.hamburger-search button{padding:10px 14px;background:var(--crimson);color:var(--ivory);border:none;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.hamburger-search button:hover{background:var(--deep)}
+.hamburger-nav{padding:.25rem 0;border-bottom:1px solid var(--border)}
+.hamburger-nav a{display:block;padding:13px 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);border-bottom:1px solid rgba(139,26,26,.07);transition:color .2s;text-decoration:none}
+.hamburger-nav a:last-child{border-bottom:none}
+.hamburger-nav a:hover{color:var(--crimson);background:var(--warm)}
+.hamburger-section{padding:1rem 0;border-bottom:1px solid var(--border)}
+.hamburger-section .ham-stitle{margin-bottom:.875rem}
+.hamburger-section .ham-ci{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.75rem}
+.hamburger-section .ham-ci svg{width:15px;height:15px;stroke:var(--crimson);fill:none;stroke-width:1.5;flex-shrink:0;margin-top:2px}
+.hamburger-section .ham-ci p{font-size:12px;color:var(--muted);margin:0}
+.hamburger-section .ham-ci a{color:var(--crimson);text-decoration:none;padding:0;border:none}
+.hamburger-cart-cta{display:block;width:100%;padding:13px;background:var(--crimson);color:var(--ivory);text-align:center;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:background .2s;margin-top:1rem;box-sizing:border-box}
+.hamburger-cart-cta:hover{background:var(--deep)}
+
+@media(max-width:768px){
+  .hamburger{display:flex}
+  .nav-links{display:none}
+}
+
+/* CART DRAWER */
+.cart-overlay{position:fixed;inset:0;background:rgba(28,10,0,.5);z-index:300;opacity:0;pointer-events:none;transition:opacity .3s}
+.cart-overlay.open{opacity:1;pointer-events:all}
+.cart-drawer{position:fixed;right:0;top:0;bottom:0;width:min(420px,100vw);background:var(--ivory);z-index:301;transform:translateX(100%);transition:transform .4s cubic-bezier(.25,.46,.45,.94);display:flex;flex-direction:column}
+.cart-drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border)}
+.drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300}
+.drawer-close{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted);line-height:1}
+#cartDrawerBody{flex:1;overflow-y:auto;padding:0 1.5rem}
+#cartDrawerBody::-webkit-scrollbar{width:3px}
+#cartDrawerBody::-webkit-scrollbar-thumb{background:var(--border)}
+#cartDrawerFooter{padding:1.25rem 1.5rem;border-top:1px solid var(--border)}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--deep);color:var(--ivory);padding:12px 24px;font-size:12px;letter-spacing:.06em;z-index:400;opacity:0;transition:all .4s ease;white-space:nowrap;border-radius:2px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* FOOTER */
+footer{background:var(--deep);color:var(--ivory);padding:3.5rem 5vw 2rem}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;margin-bottom:3rem;padding-bottom:2.5rem;border-bottom:1px solid rgba(250,245,237,.08)}
+.footer-brand-name{font-family:'Cormorant Garamond',serif;font-size:1.5rem;display:block;margin-bottom:.75rem}
+.footer-brand p{font-size:12px;line-height:1.8;color:rgba(250,245,237,.45);max-width:260px}
+.footer-col h4{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:1.2rem;font-weight:400}
+.footer-col ul{list-style:none}
+.footer-col ul li{margin-bottom:.6rem}
+.footer-col ul a{color:rgba(250,245,237,.5);font-size:12px;transition:color .2s}
+.footer-col ul a:hover{color:var(--gold)}
+.footer-bottom{display:flex;justify-content:space-between;font-size:11px;color:rgba(250,245,237,.28)}
+
+@media(max-width:1100px){.product-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){.product-grid{grid-template-columns:repeat(2,1fr)}.nav-links{display:none}.shop-hero{padding:2.5rem 5vw 2rem}.footer-grid{grid-template-columns:1fr 1fr}.sss-card{width:120px}}
+@media(max-width:480px){.product-grid{grid-template-columns:repeat(2,1fr);gap:1rem}.cat-tab{padding:.875rem .875rem}.category-tabs{top:60px}}
+</style>
+
+<!-- ── UNIVERSAL NAV CSS ── -->
+<style>
+nav{position:sticky;top:0;z-index:200;background:rgba(250,245,237,.97);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 4vw;height:68px;backdrop-filter:blur(16px)}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:400;position:relative;padding-bottom:2px;transition:color .2s}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--crimson);transition:width .3s}
+.nav-links a:hover::after,.nav-links a.active::after{width:100%}
+.nav-logo a{display:block;height:85px;width:auto}
+.nav-logo img{height:85px;width:auto;object-fit:contain}
+.nav-logo-text{font-family:"Cormorant Garamond",serif;font-size:1.55rem;font-weight:400;color:var(--deep)}
+.nav-actions{display:flex;align-items:center;gap:.6rem}
+.nav-btn{background:none;border:none;cursor:pointer;color:var(--deep);display:flex;align-items:center;gap:.35rem;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;transition:color .2s;text-decoration:none;white-space:nowrap;padding:0}
+.nav-btn:hover{color:var(--crimson)}
+.nav-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;flex-shrink:0}
+.nav-cart-wrap{position:relative;display:flex;align-items:center}
+.cart-badge{position:absolute;top:-6px;right:-8px;background:var(--crimson);color:#fff;width:17px;height:17px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center}
+/* inline search bar */
+.nav-search-wrap{position:relative}
+.nav-search-bar{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--ivory);border:1px solid var(--border);z-index:20;white-space:nowrap}
+.nav-search-bar.open{display:flex}
+.nav-search-bar input{border:none;background:none;padding:9px 12px;font-family:"Jost",sans-serif;font-size:13px;width:200px;color:var(--deep)}
+.nav-search-bar input:focus{outline:none}
+.nav-search-bar button.search-go{padding:9px 12px;background:var(--crimson);color:var(--ivory);border:none;cursor:pointer;font-size:12px}
+.nav-search-bar button.search-close{padding:9px 10px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px}
+/* hamburger */
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;background:none;border:none;cursor:pointer;padding:8px;z-index:250}
+.hamburger span{width:22px;height:2px;background:var(--deep);transition:all .3s;display:block}
+.hamburger.active span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}
+.hamburger.active span:nth-child(2){opacity:0}
+.hamburger.active span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+/* drawer */
+.ham-overlay{position:fixed;inset:0;background:rgba(28,10,0,.55);z-index:298;opacity:0;pointer-events:none;transition:opacity .35s}
+.ham-overlay.open{opacity:1;pointer-events:all}
+.ham-drawer{position:fixed;left:0;top:0;bottom:0;width:min(300px,85vw);background:var(--ivory);z-index:299;transform:translateX(-100%);transition:transform .4s cubic-bezier(.25,.46,.45,.94);display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ham-drawer.open{transform:translateX(0)}
+.ham-head{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.5rem;border-bottom:1px solid var(--border);flex-shrink:0}
+.ham-head span{font-family:"Cormorant Garamond",serif;font-size:1.2rem;font-weight:400}
+.ham-close{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted);line-height:1;padding:0}
+.ham-search{padding:.875rem 1.5rem;border-bottom:1px solid var(--border)}
+.ham-search-row{display:flex;border:1px solid var(--border);overflow:hidden}
+.ham-search-row input{flex:1;padding:10px 12px;border:none;font-family:"Jost",sans-serif;font-size:13px;background:var(--ivory);min-width:0;color:var(--deep)}
+.ham-search-row input:focus{outline:none}
+.ham-search-row button{padding:10px 14px;background:var(--crimson);color:var(--ivory);border:none;cursor:pointer;font-size:14px;flex-shrink:0}
+.ham-nav{padding:.25rem 0;border-bottom:1px solid var(--border)}
+.ham-nav a{display:block;padding:13px 1.5rem;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);border-bottom:1px solid rgba(139,26,26,.07);transition:color .2s;text-decoration:none}
+.ham-nav a:last-child{border-bottom:none}
+.ham-nav a:hover{color:var(--crimson);background:var(--warm)}
+.ham-section{padding:1rem 1.5rem;border-bottom:1px solid var(--border)}
+.ham-stitle{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:.875rem;font-weight:500}
+.ham-ci{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.75rem}
+.ham-ci svg{width:15px;height:15px;stroke:var(--crimson);fill:none;stroke-width:1.5;flex-shrink:0;margin-top:2px}
+.ham-ci p{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+.ham-ci a{color:var(--crimson);text-decoration:none}
+.ham-coords{display:flex;gap:.5rem;align-items:center;font-size:11px;color:var(--muted);background:var(--warm);padding:7px 10px;margin-top:.5rem}
+.ham-coords svg{width:13px;height:13px;stroke:var(--gold);fill:none;stroke-width:1.5;flex-shrink:0}
+.ham-feedback textarea{width:100%;padding:9px 12px;border:1px solid var(--border);font-family:"Jost",sans-serif;font-size:12px;background:var(--ivory);resize:none;height:90px;margin-bottom:.5rem;color:var(--deep);box-sizing:border-box}
+.ham-feedback textarea:focus{outline:none;border-color:var(--crimson)}
+.ham-feedback-send{width:100%;padding:10px;background:var(--deep);color:var(--ivory);border:none;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.ham-feedback-send:hover{background:var(--crimson)}
+.ham-cart-cta{display:block;width:calc(100% - 3rem);margin:1rem 1.5rem;padding:13px;background:var(--crimson);color:var(--ivory);text-align:center;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:background .2s;flex-shrink:0}
+.ham-cart-cta:hover{background:var(--deep)}
+/* mobile responsive */
+@media(max-width:860px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  .nav-btn-label{display:none}
+}
+@media(max-width:480px){
+  nav{height:60px;padding:0 4vw}
+  .nav-logo img,.nav-logo a{height:60px}
+}
+/* global mobile overflow fix */
+body{overflow-x:hidden;max-width:100vw}
+*, *::before, *::after{box-sizing:border-box}
+img{max-width:100%}
+
+/* ── GLOBAL MOBILE OVERFLOW FIX ── */
+@media(max-width:860px){
+  .product-grid{grid-template-columns:repeat(2,1fr)!important}
+  .cat-grid{grid-template-columns:1fr!important}
+  .about-strip{grid-template-columns:1fr!important}
+  .trust-grid{grid-template-columns:repeat(2,1fr)!important}
+  .testimonial-grid{grid-template-columns:1fr!important}
+  .footer-grid{grid-template-columns:1fr 1fr!important}
+  .story-section{grid-template-columns:1fr!important}
+  .values-grid,.team-grid{grid-template-columns:1fr!important}
+  .contact-container{grid-template-columns:1fr!important}
+  .cart-wrap{grid-template-columns:1fr!important}
+  .also-grid{grid-template-columns:repeat(2,1fr)!important}
+}
+@media(max-width:500px){
+  .product-grid{grid-template-columns:repeat(2,1fr)!important;gap:.75rem!important}
+  .trust-grid{grid-template-columns:1fr 1fr!important}
+  .footer-grid{grid-template-columns:1fr!important}
+  .hero-cta{flex-direction:column!important}
+  .filter-bar{overflow-x:auto;flex-wrap:nowrap!important}
+  .filter-bar::-webkit-scrollbar{display:none}
+  .category-tabs{overflow-x:auto;flex-wrap:nowrap!important}
+  .category-tabs::-webkit-scrollbar{display:none}
+  .coupon-row{flex-direction:column!important}
+  .track-form{flex-direction:column!important}
+  .track-progress{gap:.5rem}
+  .track-step-label{font-size:9px!important}
+  .ham-drawer{width:min(280px,90vw)!important}
+}
+</style>
+
+<!-- ── PREMIUM EFFECTS ── -->
+<style>
+@keyframes goldShimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(201,151,58,0)}50%{box-shadow:0 0 18px 4px rgba(201,151,58,.18)}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ripple{0%{transform:scale(0);opacity:.5}100%{transform:scale(4);opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes borderGlow{0%,100%{border-color:rgba(139,26,26,.18)}50%{border-color:rgba(201,151,58,.45)}}
+
+/* ── NAV glass + scroll shadow ── */
+nav{background:rgba(250,245,237,.84)!important;backdrop-filter:blur(24px) saturate(1.5)!important;transition:box-shadow .4s,background .4s!important}
+nav.scrolled{box-shadow:0 4px 32px rgba(28,10,0,.08)!important}
+.nav-links a{transition:color .3s,letter-spacing .3s!important}
+.nav-links a:hover{letter-spacing:.25em!important}
+.nav-links a::after{height:1.5px!important;background:linear-gradient(90deg,transparent,var(--crimson),transparent)!important;transition:width .4s cubic-bezier(.4,0,.2,1)!important}
+.nav-links .track-link{transition:background .3s,color .3s,box-shadow .3s,transform .2s!important;position:relative;overflow:hidden}
+.nav-links .track-link::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s}
+.nav-links .track-link:hover::before{transform:translateX(100%)}
+.nav-links .track-link:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(139,26,26,.22)!important}
+.hamburger span{transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.hamburger:hover span{background:var(--crimson)!important}
+
+/* ── Shimmer headings ── */
+.eyebrow,.hero-eyebrow,.page-eyebrow,.success-eyebrow{background:linear-gradient(90deg,var(--gold),#E8B84B,var(--gold));background-size:250% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 4s linear infinite;display:inline-block}
+h1 em,h2 em,.hero-title em,.success-title em{background:linear-gradient(110deg,var(--crimson) 20%,#C0392B 42%,#E07060 55%,var(--crimson) 78%);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 5s linear infinite}
+
+/* ── Buttons — ripple + lift + shine sweep ── */
+.btn-primary,.btn-outline,.track-btn,.ham-cart-cta,.hamburger-cart-cta{position:relative;overflow:hidden;transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.btn-primary::before,.btn-outline::before,.track-btn::before,.ham-cart-cta::before,.hamburger-cart-cta::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s;pointer-events:none}
+.btn-primary:hover::before,.btn-outline:hover::before,.track-btn:hover::before,.ham-cart-cta:hover::before,.hamburger-cart-cta:hover::before{transform:translateX(100%)}
+.btn-primary:hover{transform:translateY(-2px)!important;box-shadow:0 8px 24px rgba(139,26,26,.3)!important}
+.btn-outline:hover{transform:translateY(-2px)!important;box-shadow:0 8px 22px rgba(139,26,26,.18)!important}
+
+/* ── Product cards ── */
+.product-card{transition:transform .4s cubic-bezier(.4,0,.2,1),box-shadow .4s!important}
+.product-card:hover{transform:translateY(-6px)!important;box-shadow:0 16px 48px rgba(28,10,0,.12)!important}
+.product-card:hover .product-thumb{box-shadow:0 0 0 1.5px var(--gold)!important}
+.quick-add-btn{transition:background .25s,letter-spacing .25s!important}
+.quick-add-btn:hover{letter-spacing:.2em!important}
+.color-dot{transition:transform .2s,box-shadow .2s;cursor:pointer}
+.color-dot:hover{transform:scale(1.5)!important;box-shadow:0 0 0 2px var(--ivory),0 0 0 3.5px rgba(139,26,26,.35)!important}
+
+/* ── Category cards ── */
+.cat-card::before{content:'';position:absolute;inset:0;border:1.5px solid rgba(201,151,58,0);z-index:5;pointer-events:none;transition:border-color .4s,box-shadow .4s;border-radius:var(--radius)}
+.cat-card:hover::before{border-color:rgba(201,151,58,.5);box-shadow:inset 0 0 40px rgba(201,151,58,.07)}
+
+/* ── Section headings divider ── */
+.section-label::after{content:'';display:block;width:32px;height:1.5px;background:linear-gradient(90deg,var(--gold),transparent);margin:.9rem auto 0;border-radius:2px}
+
+/* ── Trust items ── */
+.trust-item{transition:transform .4s!important}
+.trust-item:hover{transform:translateY(-5px)!important}
+.trust-item:hover svg{animation:pulseGlow .9s ease infinite,floatY 2s ease infinite}
+
+/* ── Testimonial cards ── */
+.testimonial-card{border-top:2px solid transparent!important;transition:transform .4s,box-shadow .4s,border-color .4s!important}
+.testimonial-card:hover{border-top-color:var(--gold)!important;transform:translateY(-6px)!important;box-shadow:0 20px 50px rgba(28,10,0,.1)!important}
+.testimonial-card:hover .stars{letter-spacing:5px!important}
+
+/* ── Footer links ── */
+.footer-col ul a{position:relative;padding-bottom:1px;transition:color .25s,padding-left .3s!important}
+.footer-col ul a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--gold);transition:width .3s}
+.footer-col ul a:hover::after{width:100%}
+.footer-col ul a:hover{color:var(--gold)!important;padding-left:4px!important}
+.social-links a{transition:all .3s cubic-bezier(.4,0,.2,1)!important}
+.social-links a:hover{transform:rotate(10deg) scale(1.12)!important;border-color:var(--gold)!important;background:rgba(201,151,58,.15)!important}
+
+/* ── Form inputs — gold focus glow ── */
+input:not([type=checkbox]):not([type=radio]),
+textarea, select{transition:border-color .25s,box-shadow .25s!important}
+input:not([type=checkbox]):not([type=radio]):focus,
+textarea:focus{border-color:var(--crimson)!important;box-shadow:0 0 0 3px rgba(139,26,26,.08),0 2px 12px rgba(139,26,26,.08)!important;outline:none!important}
+select:focus{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,151,58,.1)!important;outline:none!important}
+
+/* ── Hamburger nav links hover ── */
+.ham-nav a,.hamburger-nav a{transition:color .25s,padding-left .3s,background .25s!important}
+.ham-nav a:hover,.hamburger-nav a:hover{padding-left:1.8rem!important}
+
+/* ── Scroll to top button ── */
+#scrollTopBtn{position:fixed;bottom:2.2rem;right:2rem;width:42px;height:42px;background:var(--crimson);color:var(--ivory);border:none;border-radius:50%;cursor:pointer;font-size:16px;z-index:390;opacity:0;pointer-events:none;transition:opacity .4s,transform .3s;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(139,26,26,.3)}
+#scrollTopBtn.visible{opacity:1;pointer-events:all}
+#scrollTopBtn:hover{transform:scale(1.1) translateY(-2px)!important;background:var(--deep)!important}
+#scrollTopBtn::after{content:'';position:absolute;inset:0;border-radius:50%;animation:pulseGlow 2s ease infinite}
+
+/* ── Cursor gold dot (desktop) ── */
+#cursorDot{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:9999;opacity:0;transform:translate(-50%,-50%);transition:opacity .3s,width .2s,height .2s;mix-blend-mode:multiply}
+#cursorDot.active{opacity:.65}
+</style>
+
+<style>
+/* Shop page */
+.cat-tab{position:relative;overflow:hidden;transition:color .25s,background .25s,transform .2s!important}
+.cat-tab::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%);transform:translateX(-100%);transition:transform .4s}
+.cat-tab:hover::before,.cat-tab.active::before{transform:translateX(100%)}
+.cat-tab:hover{transform:translateY(-1px)!important}
+.smart-tab{transition:all .25s cubic-bezier(.4,0,.2,1)!important}
+.smart-tab:hover{transform:translateY(-1px)!important}
+</style>
+</head>
+<body>
+
+<nav>
+  <button class="hamburger" onclick="toggleHam()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="shop.html">Shop</a></li>
+    <li><a href="shop.html?category=co-ords" onclick="setTimeout(()=>document.querySelector('.coords-tab')&&document.querySelector('.coords-tab').click(),120)">Co-Ords</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="contact.html">Contact</a></li>
+  </ul>
+  <div class="nav-logo"><a href="index.html"><img src="img/png.svg" alt="SriLabel" onerror="this.outerHTML='<span class=&quot;nav-logo-text&quot;>SRILABEL</span>'"></a></div>
+  <div class="nav-actions">
+    <div class="nav-search-wrap" id="navSearchWrap">
+      <button class="nav-btn" onclick="toggleNavSearch()" aria-label="Search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="nav-btn-label">Search</span>
+      </button>
+      <div class="nav-search-bar" id="navSearchBar">
+        <input type="text" id="navSearchInput" placeholder="Search sarees, suits…" onkeydown="if(event.key==='Enter')doNavSearch()">
+        <button class="search-go" onclick="doNavSearch()">→</button>
+        <button class="search-close" onclick="toggleNavSearch()">✕</button>
+      </div>
+    </div>
+    <div class="nav-cart-wrap">
+      <button class="nav-btn nav-cart" onclick="window.location.href='cart.html'" aria-label="Cart">
+        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="nav-btn-label">Bag (<span id="cartCount" class="cart-count">0</span>)</span>
+      </button>
+      <span class="cart-badge" id="cartBadge"></span>
+    </div>
+  </div>
+</nav>
+
+<!-- HAMBURGER MENU -->
+<div class="hamburger-overlay" id="hamOverlay" onclick="toggleHam()"></div>
+<div class="hamburger-drawer" id="hamDrawer">
+  <div class="hamburger-drawer-head">
+    <h3>SRILABEL</h3>
+    <button class="hamburger-close" onclick="toggleHam()">✕</button>
+  </div>
+  <div class="hamburger-search">
+    <input type="text" id="hamSearchInput" placeholder="Search sarees, suits…" onkeydown="if(event.key==='Enter')doHamSearch()">
+    <button onclick="doHamSearch()">→</button>
+  </div>
+  <div class="hamburger-nav">
+    <a href="index.html">Home</a>
+    <a href="shop.html">Shop</a>
+    <a href="shop.html?category=sarees">Sarees</a>
+    <a href="shop.html?category=suits">Women's Suits</a>
+    <a href="shop.html?category=co-ords">Co-Ords</a>
+    <a href="shop.html?category=kurtis">Kurtis</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </div>
+  <div class="hamburger-section">
+    <p class="ham-stitle">Account</p>
+    <div class="ham-ci">
+      <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <p><a href="cart.html">Shopping Bag</a></p>
+    </div>
+  </div>
+  <a href="shop.html" class="hamburger-cart-cta">Shop Now</a>
+</div>
+
+
+<header class="shop-hero">
+  <div class="shop-hero-text">
+    <h1 id="heroTitle">All Collections</h1>
+    <p id="heroSubtitle">Handcrafted with love · Shipped across India</p>
+  </div>
+  <span class="shop-count" id="productCount"></span>
+</header>
+
+<!-- CATEGORY TABS -->
+<div class="category-tabs">
+  <button class="cat-tab active" onclick="switchCategory('all',this)">All</button>
+  <button class="cat-tab" onclick="switchCategory('sarees',this)">Sarees</button>
+  <button class="cat-tab" onclick="switchCategory('suits',this)">Women's Suits</button>
+  <button class="cat-tab coords-tab" onclick="switchCategory('co-ords',this)">Co-Ords <span style="font-size:9px;background:var(--crimson);color:var(--ivory);padding:2px 6px;border-radius:10px;letter-spacing:.08em;margin-left:4px;vertical-align:middle">New</span></button>
+  <button class="cat-tab" onclick="switchCategory('kurtis',this)">Kurtis</button>
+</div>
+
+<!-- SMART SECTIONS BAR -->
+<div class="smart-sections-bar" id="smartSectionsBar">
+  <button class="smart-tab new-arrivals-tab active" onclick="switchSmartTab('new-arrivals',this)">
+    <span class="tab-dot"></span> New Arrivals
+  </button>
+  <button class="smart-tab bestseller-tab" onclick="switchSmartTab('bestsellers',this)">
+    <span class="tab-dot"></span> Best Sellers
+  </button>
+  <button class="smart-tab trending-tab" onclick="switchSmartTab('trending',this)">
+    <span class="tab-dot"></span> Trending
+  </button>
+</div>
+
+<!-- NEW ARRIVALS STRIP -->
+<div class="smart-section-strip visible" id="strip-new-arrivals">
+  <div class="sss-head">
+    <div>
+      <div class="sss-title">New Arrivals</div>
+      <div class="sss-subtitle">Added in the last 24 hours</div>
+    </div>
+  </div>
+  <div class="sss-scroll" id="sss-new-arrivals">
+    <div style="font-size:12px;color:var(--muted);padding:.5rem 0">Loading…</div>
+  </div>
+</div>
+
+<!-- BEST SELLERS STRIP -->
+<div class="smart-section-strip" id="strip-bestsellers">
+  <div class="sss-head">
+    <div>
+      <div class="sss-title">Best Sellers</div>
+      <div class="sss-subtitle">Most ordered products</div>
+    </div>
+  </div>
+  <div class="sss-scroll" id="sss-bestsellers">
+    <div style="font-size:12px;color:var(--muted);padding:.5rem 0">Loading…</div>
+  </div>
+</div>
+
+<!-- TRENDING STRIP -->
+<div class="smart-section-strip" id="strip-trending">
+  <div class="sss-head">
+    <div>
+      <div class="sss-title">Trending Now</div>
+      <div class="sss-subtitle">Flying off the shelves</div>
+    </div>
+  </div>
+  <div class="sss-scroll" id="sss-trending">
+    <div style="font-size:12px;color:var(--muted);padding:.5rem 0">Loading…</div>
+  </div>
+</div>
+
+<div class="sss-divider"></div>
+
+<div class="shop-wrap">
+  <div class="product-grid" id="productGrid"></div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCartDrawer()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="drawer-head">
+    <h3>Your Bag</h3>
+    <button class="drawer-close" onclick="closeCartDrawer()">✕</button>
+  </div>
+  <div id="cartDrawerBody"></div>
+  <div id="cartDrawerFooter" style="display:none"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-brand-name">SRILABEL</span>
+      <p>Handcrafted Indian sarees & women's suits. Bringing the beauty of the loom to modern women.</p>
+    </div>
+    <div class="footer-col"><h4>Shop</h4><ul><li><a href="shop.html">All Products</a></li><li><a href="shop.html">Sarees</a></li><li><a href="shop.html">Women's Suits</a></li><li><a href="shop.html?category=kurtis">Kurtis</a></li><li><a href="shop.html">Wedding</a></li></ul></div>
+    
+    <div class="footer-col"><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="#"></a></li></ul></div>
+  </div>
+  <div class="footer-bottom"><span>© 2026 SriLabel. All rights reserved.</span><span>Crafted in India ♥</span></div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+let currentCategory = 'all';
+let currentSmartTab = 'new-arrivals';
+let displayedProducts = [...products];
+let currentSearchQuery = '';
+
+const heroTitles = {
+  all: ['All Collections', 'Handcrafted with love · Shipped across India'],
+  sarees: ['Women\'s Sarees', 'Handwoven silks from the looms of Tamil Nadu'],
+  suits: ['Women\'s Suits', 'Contemporary Indian ethnic wear for every occasion'],
+  kurtis: ['Kurtis', 'Elegant everyday kurtis for every occasion'],
+  'co-ords': ['Co-Ords', 'Matching sets that bring effortless ethnic style together']
+};
+
+function switchCategory(cat, btn) {
+  currentCategory = cat;
+  currentSearchQuery = '';
+  const navInput = document.getElementById('navSearchInput');
+  const hamInput = document.getElementById('hamSearchInput');
+  if (navInput) navInput.value = '';
+  if (hamInput) hamInput.value = '';
+  document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = heroTitles[cat] || heroTitles['all'];
+  document.getElementById('heroTitle').textContent = titles[0];
+  document.getElementById('heroSubtitle').textContent = titles[1];
+  renderFiltered();
+  // Refresh smart sections for new category
+  if (window.firebaseProductsCache && window.firebaseProductsCache.length > 0) {
+    loadSmartSections(window.firebaseProductsCache);
+  }
+}
+
+function switchSmartTab(tab, btn) {
+  currentSmartTab = tab;
+  document.querySelectorAll('.smart-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.smart-section-strip').forEach(s => s.classList.remove('visible'));
+  document.getElementById('strip-' + tab).classList.add('visible');
+}
+
+async function loadSmartSections(allProducts) {
+  const now = Date.now();
+  const oneDayMs = 24 * 60 * 60 * 1000;
+
+  // Filter by current category (All = no filter)
+  const pool = currentCategory === 'all'
+    ? allProducts
+    : allProducts.filter(p => p.category && p.category.toLowerCase() === currentCategory.toLowerCase());
+
+  // ── NEW ARRIVALS: added within last 24 hours ──
+  const newArrivals = pool.filter(p => {
+    if (!p.createdAt) return false;
+    const ts = p.createdAt.toDate ? p.createdAt.toDate().getTime() : new Date(p.createdAt).getTime();
+    return (now - ts) <= oneDayMs;
+  });
+
+  // ── ORDER COUNTS: load from firebase orders (cache so we don't re-fetch every category switch) ──
+  if (!window._orderCountsCache) {
+    window._orderCountsCache = {};
+    try {
+      if (initFirebase() && db) {
+        const snap = await db.collection('orders').get();
+        snap.forEach(doc => {
+          const data = doc.data();
+          if (data.items && Array.isArray(data.items)) {
+            data.items.forEach(item => {
+              const pid = item.id || item.productId;
+              if (pid) window._orderCountsCache[pid] = (window._orderCountsCache[pid] || 0) + (item.quantity || 1);
+            });
+          }
+        });
+      }
+    } catch(e) { console.log('Order count load error', e); }
+  }
+  const orderCounts = window._orderCountsCache;
+
+  // Sort current category pool by order count
+  const sorted = [...pool].map(p => ({ ...p, _orders: orderCounts[p.id] || 0 }))
+    .filter(p => p._orders > 0)
+    .sort((a, b) => b._orders - a._orders);
+
+  const bestSellers = sorted.slice(0, 10);
+  const trending = sorted.slice(0, 15);
+
+  renderSmartStrip('sss-new-arrivals', newArrivals, 'new');
+  renderSmartStrip('sss-bestsellers', bestSellers, 'best');
+  renderSmartStrip('sss-trending', trending, 'trend');
+}
+
+function renderSmartStrip(containerId, list, badgeType) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (!list || list.length === 0) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:.5rem 0 1rem">No products yet</div>';
+    return;
+  }
+  const badgeLabels = { new: 'New', best: 'Best Seller', trend: 'Trending' };
+  const badgeClasses = { new: 'new-badge', best: 'best-badge', trend: 'trend-badge' };
+  el.innerHTML = list.map(p => {
+    const img = (p.images && p.images[0]) ? p.images[0] : (p.image || '');
+    const price = p.price ? '₹' + Number(p.price).toLocaleString('en-IN') : '';
+    return `<div class="sss-card" onclick="goToProduct('${p.id}')">
+      <div class="sss-thumb">
+        ${img ? `<img src="${img}" alt="${p.name || ''}" loading="lazy" onerror="this.style.display='none'">` : ''}
+        <span class="sss-badge ${badgeClasses[badgeType]}">${badgeLabels[badgeType]}</span>
+      </div>
+      <div class="sss-info">
+        <div class="sss-name">${p.name || 'Product'}</div>
+        <div class="sss-price">${price}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function renderFiltered() {
+  let list = [];
+  // If cache is empty, load from Firebase first
+  if (!window.firebaseProductsCache || window.firebaseProductsCache.length === 0) {
+    if (typeof loadFirebaseProducts === 'function') {
+      const fbProducts = await loadFirebaseProducts();
+      if (fbProducts && fbProducts.length > 0) {
+        window.firebaseProductsCache = fbProducts;
+      }
+    }
+  }
+  if (window.firebaseProductsCache && window.firebaseProductsCache.length > 0) {
+    list = [...window.firebaseProductsCache];
+  }
+  if (currentSearchQuery) {
+    const q = currentSearchQuery.trim().toLowerCase();
+    // Exact product-code match takes priority; otherwise match code/name/tag/category/description
+    const exactCodeMatch = list.filter(p => p.code && p.code.toLowerCase() === q);
+    if (exactCodeMatch.length > 0) {
+      list = exactCodeMatch;
+    } else {
+      list = list.filter(p =>
+        (p.code && p.code.toLowerCase().includes(q)) ||
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.tag && p.tag.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q)) ||
+        (p.description && p.description.toLowerCase().includes(q))
+      );
+    }
+  } else if (currentCategory !== 'all') {
+    list = list.filter(p => p.category && p.category.toLowerCase() === currentCategory.toLowerCase());
+  }
+
+  displayedProducts = list;
+  const grid = document.getElementById('productGrid');
+  document.getElementById('productCount').textContent = list.length + ' products';
+
+  if (list.length === 0) {
+    const emptyMsg = currentSearchQuery
+      ? `<p style="font-size:14px;margin-bottom:.5rem">No products found for "${currentSearchQuery}"</p><p style="font-size:12px">Try a different keyword or product code</p>`
+      : `<p style="font-size:14px;margin-bottom:.5rem">No products found</p><p style="font-size:12px">Try a different category</p>`;
+    grid.innerHTML = `<div class="empty-products"><svg viewBox="0 0 24 24" width="56" height="56" stroke="currentColor" fill="none" stroke-width="1"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>${emptyMsg}</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map((p, i) => productCardHTML(p, i)).join('');
+  grid.querySelectorAll('.product-card').forEach((card, i) => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(20px)';
+    card.style.transition = `opacity .45s ease ${i * 0.05}s, transform .45s ease ${i * 0.05}s`;
+    setTimeout(() => { card.style.opacity = '1'; card.style.transform = 'translateY(0)'; }, 40);
+  });
+
+  // Load smart sections on first render
+  if (!window._smartSectionsLoaded && window.firebaseProductsCache && window.firebaseProductsCache.length > 0) {
+    window._smartSectionsLoaded = true;
+    loadSmartSections(window.firebaseProductsCache);
+  }
+}
+
+function initShop() {
+  renderFiltered();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateCartCount();
+
+  // Check URL params for a search query first (search takes priority over category)
+  const params = new URLSearchParams(window.location.search);
+  const searchQ = params.get('search');
+  if (searchQ) {
+    currentSearchQuery = searchQ;
+    const navInput = document.getElementById('navSearchInput');
+    const hamInput = document.getElementById('hamSearchInput');
+    if (navInput) navInput.value = searchQ;
+    if (hamInput) hamInput.value = searchQ;
+    const heroTitle = document.getElementById('heroTitle');
+    const heroSubtitle = document.getElementById('heroSubtitle');
+    if (heroTitle) heroTitle.textContent = 'Search Results';
+    if (heroSubtitle) heroSubtitle.textContent = 'Showing results for "' + searchQ + '"';
+  }
+
+  // Wait for Firebase SDKs to fully load, then render
+  function tryRender(attempts) {
+    if (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function') {
+      renderFiltered();
+    } else if (attempts > 0) {
+      setTimeout(() => tryRender(attempts - 1), 300);
+    } else {
+      renderFiltered(); // try anyway
+    }
+  }
+  tryRender(10);
+
+  // Check URL params for category (ignored if a search query is present)
+  const cat = params.get('category');
+  if (cat && !searchQ) {
+    setTimeout(() => {
+      const tabs = document.querySelectorAll('.cat-tab');
+      tabs.forEach(t => {
+        const tabCat = t.getAttribute('onclick').match(/'([^']+)'/)?.[1];
+        if (tabCat && tabCat.toLowerCase() === cat.toLowerCase()) t.click();
+      });
+    }, 100);
+  }
+});
+function toggleHam(){
+  document.getElementById('hamDrawer').classList.toggle('open');
+  document.getElementById('hamOverlay').classList.toggle('open');
+  document.querySelector('.hamburger').classList.toggle('active');
+}
+function doHamSearch(){
+  var q=document.getElementById('hamSearchInput').value.trim();
+  if(q) window.location.href='shop.html?search='+encodeURIComponent(q);
+}
+function toggleNavSearch(){
+  var bar=document.getElementById('navSearchBar');
+  bar.classList.toggle('open');
+  if(bar.classList.contains('open')) document.getElementById('navSearchInput').focus();
+}
+function doNavSearch(){
+  var q=document.getElementById('navSearchInput').value.trim();
+  if(q) window.location.href='shop.html?search='+encodeURIComponent(q);
+}
+document.addEventListener('click',function(e){
+  var bar=document.getElementById('navSearchBar');
+  var wrap=document.getElementById('navSearchWrap');
+  if(bar && wrap && bar.classList.contains('open') && !wrap.contains(e.target)) bar.classList.remove('open');
+});
+</script>
+
+<!-- ── PREMIUM EFFECTS JS ── -->
+<button id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+<div id="cursorDot"></div>
+<script>
+(function(){
+  /* Nav scroll shadow */
+  var nav=document.querySelector('nav');
+  var btn=document.getElementById('scrollTopBtn');
+  window.addEventListener('scroll',function(){
+    if(nav)nav.classList.toggle('scrolled',window.scrollY>10);
+    if(btn)btn.classList.toggle('visible',window.scrollY>380);
+  },{passive:true});
+
+  /* Cursor dot — desktop only */
+  var dot=document.getElementById('cursorDot');
+  if(dot && window.matchMedia('(pointer:fine)').matches){
+    var mx=0,my=0,cx=0,cy=0;
+    document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;dot.classList.add('active');});
+    document.addEventListener('mouseleave',function(){dot.classList.remove('active');});
+    (function loop(){
+      cx+=(mx-cx)*.13; cy+=(my-cy)*.13;
+      dot.style.left=cx+'px'; dot.style.top=cy+'px';
+      requestAnimationFrame(loop);
+    })();
+    document.querySelectorAll('a,button,.product-card,.cat-card,.testimonial-card,.value-card,.info-item,.cart-item').forEach(function(el){
+      el.addEventListener('mouseenter',function(){dot.style.width='20px';dot.style.height='20px';dot.style.opacity='.22';});
+      el.addEventListener('mouseleave',function(){dot.style.width='8px';dot.style.height='8px';dot.style.opacity='.65';});
+    });
+  }
+
+  /* Ripple on buttons */
+  document.querySelectorAll('.btn-primary,.btn-outline,.track-btn').forEach(function(b){
+    b.addEventListener('click',function(e){
+      var r=document.createElement('span');
+      r.style.cssText='position:absolute;border-radius:50%;background:rgba(255,255,255,.3);width:6px;height:6px;top:'+(e.offsetY-3)+'px;left:'+(e.offsetX-3)+'px;pointer-events:none;animation:ripple .55s ease-out forwards';
+      this.appendChild(r);setTimeout(function(){r.remove();},600);
+    });
+  });
+
+  /* Scroll-reveal fade-up */
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(e,i){
+        if(e.isIntersecting){
+          var el=e.target;
+          setTimeout(function(){el.style.opacity='1';el.style.transform='translateY(0)';},i*70);
+          obs.unobserve(el);
+        }
+      });
+    },{threshold:.12});
+    document.querySelectorAll('.section-label,.value-card,.info-item,.trust-item,.testimonial-card,.about-content,.contact-form,.order-track-header,.page-header,.shop-hero,.success-header').forEach(function(el){
+      el.style.opacity='0';el.style.transform='translateY(18px)';
+      el.style.transition='opacity .7s ease,transform .7s ease';
+      obs.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

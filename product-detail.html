@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product — SriLabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--crimson:#8B1A1A;--gold:#C9973A;--deep:#1C0A00;--ivory:#FAF5ED;--warm:#F2E8D5;--muted:#8A7968;--border:rgba(139,26,26,0.18);--radius:2px}
+*,::before,::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ivory);color:var(--deep);font-family:'Jost',sans-serif;font-weight:300;letter-spacing:.02em}
+a{text-decoration:none;color:inherit}
+img{max-width:100%;display:block}
+
+nav{position:sticky;top:0;z-index:200;background:rgba(250,245,237,.96);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 5vw;height:68px;backdrop-filter:blur(12px)}
+.nav-links{display:flex;gap:2.5rem;list-style:none}
+.nav-links a{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:400;position:relative;padding-bottom:2px}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--crimson);transition:width .3s}
+.nav-links a:hover::after{width:100%}
+.nav-logo a{display:block;height:85px;width:auto}.nav-logo img{height:85px;width:auto;object-fit:contain}
+.nav-actions{display:flex;align-items:center;gap:1.4rem}
+.nav-cart{background:none;border:none;cursor:pointer;color:var(--deep);display:flex;align-items:center;gap:.4rem;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;position:relative;transition:color .2s}
+.nav-cart:hover{color:var(--crimson)}
+.nav-cart svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+.cart-badge{position:absolute;top:-6px;right:-8px;background:var(--crimson);color:#fff;width:18px;height:18px;border-radius:50%;font-size:10px;display:none;align-items:center;justify-content:center}
+
+.breadcrumb{padding:1rem 5vw;font-size:11px;color:var(--muted);letter-spacing:.08em;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.breadcrumb a{color:var(--muted);transition:color .2s}
+.breadcrumb a:hover{color:var(--crimson)}
+.breadcrumb span{color:var(--deep)}
+
+.product-wrap{display:grid;grid-template-columns:1fr 1fr;gap:0;max-width:1400px;margin:0 auto;padding:2rem 5vw 5rem;align-items:start}
+
+/* GALLERY */
+.gallery-col{position:sticky;top:88px;display:flex;gap:1rem}
+.gallery-thumbs{display:flex;flex-direction:column;gap:.5rem;width:72px;flex-shrink:0}
+.thumb-img{width:72px;height:90px;object-fit:cover;cursor:pointer;border:2px solid transparent;border-radius:var(--radius);transition:all .25s;filter:brightness(.88);opacity:.75}
+.thumb-img:hover{filter:brightness(1);opacity:1}
+.thumb-img.active{border-color:var(--crimson);filter:brightness(1);opacity:1}
+.gallery-main{flex:1;position:relative;border-radius:var(--radius);overflow:visible;aspect-ratio:4/5;background:var(--warm)}
+.gallery-main img{width:100%;height:100%;object-fit:cover;transition:transform .7s ease;border-radius:var(--radius)}
+.gallery-main:hover img{transform:scale(1.04)}
+.gallery-badge{position:absolute;top:16px;left:16px;background:var(--crimson);color:var(--ivory);font-size:9px;letter-spacing:.16em;padding:5px 12px;text-transform:uppercase;z-index:2}
+.gallery-discount{display:none!important}
+.gallery-wl{position:absolute;top:16px;right:16px;width:40px;height:40px;background:rgba(250,245,237,.92);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%;z-index:2;transition:all .25s;backdrop-filter:blur(4px)}
+.gallery-wl svg{width:18px;height:18px;stroke:var(--deep);fill:none;stroke-width:1.5;transition:all .25s}
+.gallery-wl:hover,.gallery-wl.active{background:var(--crimson)}
+.gallery-wl:hover svg,.gallery-wl.active svg{stroke:var(--ivory);fill:var(--ivory)}
+
+/* INFO COL */
+.info-col{padding:0 0 0 4vw}
+.product-category-tag{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem}
+.product-title{font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,3vw,2.6rem);font-weight:300;line-height:1.15;margin-bottom:.875rem}
+.product-rating-row{display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem;flex-wrap:wrap}
+.stars{color:var(--gold);letter-spacing:2px;font-size:13px}
+.rating-score{font-size:13px;font-weight:400}
+.rating-count{font-size:12px;color:var(--muted)}
+.price-row{display:flex;align-items:baseline;gap:.875rem;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.main-price{font-family:'Cormorant Garamond',serif;font-size:2rem;color:var(--crimson);font-weight:400}
+.orig-price{font-size:1.1rem;text-decoration:line-through;color:var(--muted)}
+.save-tag{background:rgba(46,125,50,.1);color:#2E7D32;font-size:11px;padding:4px 10px;letter-spacing:.06em;border-radius:20px}
+
+/* SAREE INFO CARD */
+.saree-info-card{background:linear-gradient(135deg, var(--warm) 0%, rgba(201,151,58,.08) 100%);border:1px solid rgba(201,151,58,.3);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:1.75rem;position:relative;overflow:hidden}
+.saree-info-card::before{content:'✦';position:absolute;right:1.5rem;top:1rem;font-size:2rem;color:rgba(201,151,58,.15);line-height:1}
+.saree-info-card-title{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:.875rem;font-weight:400}
+.saree-specs{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+.saree-spec{display:flex;flex-direction:column;gap:.15rem}
+.saree-spec-label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.saree-spec-value{font-size:12px;color:var(--deep);font-weight:400}
+.saree-note{margin-top:.875rem;padding-top:.75rem;border-top:1px solid rgba(201,151,58,.2);font-size:11px;color:var(--muted);line-height:1.6;display:flex;align-items:flex-start;gap:.5rem}
+.saree-note svg{width:14px;height:14px;stroke:var(--gold);fill:none;flex-shrink:0;margin-top:1px}
+
+/* COLOR SELECTOR */
+.option-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;display:flex;justify-content:space-between;align-items:center}
+.color-options{display:flex;gap:.625rem;margin-bottom:1.75rem;flex-wrap:wrap}
+.color-swatch{width:38px;height:38px;border-radius:50%;cursor:pointer;border:2px solid transparent;position:relative;transition:all .25s;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.color-swatch:hover{transform:scale(1.12)}
+.color-swatch.active{border-color:var(--deep);transform:scale(1.12);box-shadow:0 0 0 3px rgba(28,10,0,.12)}
+.color-swatch::after{content:attr(data-name);position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:var(--muted);opacity:0;transition:opacity .2s;pointer-events:none}
+.color-swatch:hover::after,.color-swatch.active::after{opacity:1}
+
+/* SIZE SELECTOR */
+.size-options{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.75rem}
+.size-btn{min-width:52px;height:44px;border:1px solid var(--border);background:var(--ivory);font-size:12px;letter-spacing:.08em;cursor:pointer;font-family:'Jost',sans-serif;transition:all .2s;padding:0 .875rem}
+.size-btn:hover{border-color:var(--crimson);color:var(--crimson)}
+.size-btn.active{background:var(--deep);color:var(--ivory);border-color:var(--deep)}
+.size-guide-link{font-size:11px;color:var(--gold);letter-spacing:.06em}
+.size-guide-link:hover{text-decoration:underline}
+
+/* ADD TO CART */
+.add-section{display:flex;flex-direction:column;gap:.75rem;margin-bottom:1.25rem}
+.add-section .qty-wrap{align-self:flex-start}
+.qty-wrap{display:flex;align-items:center;border:1px solid var(--border);background:var(--ivory)}
+.qty-wrap button{width:44px;height:52px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--deep);transition:background .2s}
+.qty-wrap button:hover{background:var(--warm)}
+.qty-wrap span{width:48px;text-align:center;font-size:14px}
+.add-to-cart-btn{width:100%;height:52px;background:var(--crimson);color:var(--ivory);border:none;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+.add-to-cart-btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.08);opacity:0;transition:opacity .2s}
+.add-to-cart-btn:hover{background:var(--deep)}
+.add-to-cart-btn:hover::after{opacity:1}
+.buy-now-btn{width:100%;height:52px;background:transparent;color:var(--deep);border:1px solid rgba(28,10,0,.4);font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:all .3s;margin-bottom:1.5rem}
+.buy-now-btn:hover{background:var(--deep);color:var(--ivory)}
+
+/* PINCODE */
+.pincode-wrap{display:flex;gap:.5rem;margin-bottom:1.25rem}
+.pincode-wrap input{flex:1;padding:11px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:13px;background:var(--ivory);transition:border-color .2s}
+.pincode-wrap input:focus{outline:none;border-color:var(--crimson)}
+.pincode-wrap button{padding:11px 16px;background:var(--deep);color:var(--ivory);border:none;font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;transition:background .2s}
+.pincode-wrap button:hover{background:var(--crimson)}
+.pincode-result{font-size:12px;margin-bottom:1.25rem;padding:.5rem .75rem;line-height:1.5}
+.pincode-result.success{background:rgba(46,125,50,.08);color:#2E7D32;border-left:2px solid #2E7D32}
+.pincode-result.error{color:var(--crimson)}
+
+/* TRUST BADGES */
+.trust-badges{display:flex;gap:1.25rem;flex-wrap:wrap;padding:1.25rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.trust-badge{display:flex;align-items:center;gap:.5rem;font-size:11px;color:var(--muted)}
+.trust-badge svg{width:15px;height:15px;stroke:var(--gold);fill:none;stroke-width:1.5;flex-shrink:0}
+
+/* ACCORDION */
+.accordion{border-bottom:1px solid var(--border)}
+.accordion-header{display:flex;justify-content:space-between;align-items:center;padding:1rem 0;cursor:pointer;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:400;transition:color .2s;user-select:none}
+.accordion-header:hover{color:var(--crimson)}
+.accordion-icon{font-size:18px;color:var(--muted);line-height:1;transition:transform .3s}
+.accordion-body{max-height:0;overflow:hidden;transition:max-height .45s ease}
+.accordion-body.open{max-height:500px}
+.accordion-body p,.accordion-body li{font-size:13px;color:var(--muted);line-height:1.9;margin-bottom:.25rem}
+.accordion-body ul{list-style:none;padding-bottom:1rem}
+.accordion-body ul li::before{content:'✦  ';color:var(--gold);font-size:9px}
+
+/* RELATED */
+.related-section{padding:4rem 5vw;background:var(--warm);border-top:1px solid var(--border)}
+.related-section h2{font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:300;margin-bottom:.4rem}
+.related-section p{font-size:12px;color:var(--muted);margin-bottom:2rem}
+.related-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;max-width:1400px;margin:0 auto}
+
+/* CART DRAWER */
+.cart-overlay{position:fixed;inset:0;background:rgba(28,10,0,.5);z-index:300;opacity:0;pointer-events:none;transition:opacity .3s}
+.cart-overlay.open{opacity:1;pointer-events:all}
+.cart-drawer{position:fixed;right:0;top:0;bottom:0;width:min(420px,100vw);background:var(--ivory);z-index:301;transform:translateX(100%);transition:transform .4s cubic-bezier(.25,.46,.45,.94);display:flex;flex-direction:column}
+.cart-drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);flex-shrink:0}
+.drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300}
+.drawer-close{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted);line-height:1;padding:.25rem;transition:color .2s}
+.drawer-close:hover{color:var(--crimson)}
+#cartDrawerBody{flex:1;overflow-y:auto;padding:0 1.5rem}
+#cartDrawerFooter{padding:1.25rem 1.5rem;border-top:1px solid var(--border);flex-shrink:0}
+
+/* PRODUCT CARD */
+.product-card{cursor:pointer}
+.product-card:hover .product-thumb img{transform:scale(1.07)}
+.product-card:hover .product-overlay{opacity:1}
+.product-thumb{position:relative;aspect-ratio:3/4;overflow:hidden;background:var(--ivory);border-radius:var(--radius)}
+.product-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.product-badge{position:absolute;top:10px;left:10px;background:var(--crimson);color:var(--ivory);font-size:9px;letter-spacing:.14em;padding:4px 10px;text-transform:uppercase;z-index:2}
+
+.discount-badge{position:absolute;bottom:10px;left:10px;background:var(--gold);color:var(--deep);font-size:9px;letter-spacing:.1em;padding:4px 10px;text-transform:uppercase;z-index:2;font-weight:500}
+.product-overlay{position:absolute;inset:0;background:rgba(28,10,0,.35);display:flex;align-items:flex-end;padding:1rem;gap:.5rem;opacity:0;transition:opacity .3s;z-index:3}
+.quick-add-btn{flex:1;background:var(--ivory);color:var(--deep);border:none;padding:10px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;transition:all .2s}
+.quick-add-btn:hover{background:var(--crimson);color:var(--ivory)}
+.wl-btn{width:38px;height:38px;background:var(--ivory);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;color:var(--deep)}
+.wl-btn:hover,.wl-btn.active{background:var(--crimson);color:var(--ivory)}
+.wl-btn svg{width:16px;height:16px}
+.product-foot{padding:.75rem 0 .25rem}
+.product-tag-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem}
+.product-name{font-family:'Cormorant Garamond',serif;font-size:.95rem;font-weight:400;margin-bottom:.3rem}
+.product-price-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.4rem}
+.product-price{font-size:.9rem;color:var(--crimson)}
+.product-orig{font-size:.78rem;text-decoration:line-through;color:var(--muted)}
+.product-save{font-size:.72rem;color:#2E7D32}
+.product-colors{display:flex;gap:.3rem}
+.color-dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.1)}
+
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--deep);color:var(--ivory);padding:12px 24px;font-size:12px;letter-spacing:.06em;z-index:400;opacity:0;transition:all .4s ease;white-space:nowrap;border-radius:2px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+footer{background:var(--deep);color:var(--ivory);padding:3.5rem 5vw 2rem}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;margin-bottom:3rem;padding-bottom:2.5rem;border-bottom:1px solid rgba(250,245,237,.08)}
+.footer-brand-name{font-family:'Cormorant Garamond',serif;font-size:1.5rem;display:block;margin-bottom:.75rem}
+.footer-brand p{font-size:12px;line-height:1.8;color:rgba(250,245,237,.45);max-width:260px}
+.footer-col h4{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:1.2rem;font-weight:400}
+.footer-col ul{list-style:none}
+.footer-col ul li{margin-bottom:.6rem}
+.footer-col ul a{color:rgba(250,245,237,.5);font-size:12px;transition:color .2s}
+.footer-col ul a:hover{color:var(--gold)}
+.footer-bottom{display:flex;justify-content:space-between;font-size:11px;color:rgba(250,245,237,.28)}
+
+@media(max-width:900px){.product-wrap{grid-template-columns:1fr;padding-top:1.5rem}.gallery-col{position:static}.info-col{padding:1.5rem 0 0}.related-grid{grid-template-columns:repeat(2,1fr)}.nav-links{display:none}.footer-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.gallery-thumbs{display:none}.add-section{flex-direction:column}.footer-grid{grid-template-columns:1fr}.saree-specs{grid-template-columns:1fr}.gallery-main{cursor:pointer}}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column}
+.lightbox.active{display:flex}
+.lightbox-img{max-width:90%;max-height:80vh;object-fit:contain}
+.lightbox-close{position:absolute;top:1rem;right:1rem;background:none;border:none;color:#fff;font-size:32px;cursor:pointer;padding:.5rem}
+.lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);border:none;color:#fff;font-size:24px;width:44px;height:44px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lightbox-prev{left:1rem}
+.lightbox-next{right:1rem}
+.lightbox-dots{display:flex;gap:8px;margin-top:1rem}
+.lightbox-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3);cursor:pointer}
+.lightbox-dot.active{background:#fff}
+</style>
+
+<!-- ── UNIVERSAL NAV CSS ── -->
+<style>
+nav{position:sticky;top:0;z-index:200;background:rgba(250,245,237,.97);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 4vw;height:68px;backdrop-filter:blur(16px)}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:400;position:relative;padding-bottom:2px;transition:color .2s}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--crimson);transition:width .3s}
+.nav-links a:hover::after,.nav-links a.active::after{width:100%}
+.nav-logo a{display:block;height:85px;width:auto}
+.nav-logo img{height:85px;width:auto;object-fit:contain}
+.nav-logo-text{font-family:"Cormorant Garamond",serif;font-size:1.55rem;font-weight:400;color:var(--deep)}
+.nav-actions{display:flex;align-items:center;gap:.6rem}
+.nav-btn{background:none;border:none;cursor:pointer;color:var(--deep);display:flex;align-items:center;gap:.35rem;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;transition:color .2s;text-decoration:none;white-space:nowrap;padding:0}
+.nav-btn:hover{color:var(--crimson)}
+.nav-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;flex-shrink:0}
+.nav-cart-wrap{position:relative;display:flex;align-items:center}
+.cart-badge{position:absolute;top:-6px;right:-8px;background:var(--crimson);color:#fff;width:17px;height:17px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center}
+/* inline search bar */
+.nav-search-wrap{position:relative}
+.nav-search-bar{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--ivory);border:1px solid var(--border);z-index:20;white-space:nowrap}
+.nav-search-bar.open{display:flex}
+.nav-search-bar input{border:none;background:none;padding:9px 12px;font-family:"Jost",sans-serif;font-size:13px;width:200px;color:var(--deep)}
+.nav-search-bar input:focus{outline:none}
+.nav-search-bar button.search-go{padding:9px 12px;background:var(--crimson);color:var(--ivory);border:none;cursor:pointer;font-size:12px}
+.nav-search-bar button.search-close{padding:9px 10px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px}
+/* hamburger */
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;background:none;border:none;cursor:pointer;padding:8px;z-index:250}
+.hamburger span{width:22px;height:2px;background:var(--deep);transition:all .3s;display:block}
+.hamburger.active span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}
+.hamburger.active span:nth-child(2){opacity:0}
+.hamburger.active span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+/* drawer */
+.ham-overlay{position:fixed;inset:0;background:rgba(28,10,0,.55);z-index:298;opacity:0;pointer-events:none;transition:opacity .35s}
+.ham-overlay.open{opacity:1;pointer-events:all}
+.ham-drawer{position:fixed;left:0;top:0;bottom:0;width:min(300px,85vw);background:var(--ivory);z-index:299;transform:translateX(-100%);transition:transform .4s cubic-bezier(.25,.46,.45,.94);display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ham-drawer.open{transform:translateX(0)}
+.ham-head{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.5rem;border-bottom:1px solid var(--border);flex-shrink:0}
+.ham-head span{font-family:"Cormorant Garamond",serif;font-size:1.2rem;font-weight:400}
+.ham-close{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted);line-height:1;padding:0}
+.ham-search{padding:.875rem 1.5rem;border-bottom:1px solid var(--border)}
+.ham-search-row{display:flex;border:1px solid var(--border);overflow:hidden}
+.ham-search-row input{flex:1;padding:10px 12px;border:none;font-family:"Jost",sans-serif;font-size:13px;background:var(--ivory);min-width:0;color:var(--deep)}
+.ham-search-row input:focus{outline:none}
+.ham-search-row button{padding:10px 14px;background:var(--crimson);color:var(--ivory);border:none;cursor:pointer;font-size:14px;flex-shrink:0}
+.ham-nav{padding:.25rem 0;border-bottom:1px solid var(--border)}
+.ham-nav a{display:block;padding:13px 1.5rem;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);border-bottom:1px solid rgba(139,26,26,.07);transition:color .2s;text-decoration:none}
+.ham-nav a:last-child{border-bottom:none}
+.ham-nav a:hover{color:var(--crimson);background:var(--warm)}
+.ham-section{padding:1rem 1.5rem;border-bottom:1px solid var(--border)}
+.ham-stitle{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:.875rem;font-weight:500}
+.ham-ci{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.75rem}
+.ham-ci svg{width:15px;height:15px;stroke:var(--crimson);fill:none;stroke-width:1.5;flex-shrink:0;margin-top:2px}
+.ham-ci p{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+.ham-ci a{color:var(--crimson);text-decoration:none}
+.ham-coords{display:flex;gap:.5rem;align-items:center;font-size:11px;color:var(--muted);background:var(--warm);padding:7px 10px;margin-top:.5rem}
+.ham-coords svg{width:13px;height:13px;stroke:var(--gold);fill:none;stroke-width:1.5;flex-shrink:0}
+.ham-feedback textarea{width:100%;padding:9px 12px;border:1px solid var(--border);font-family:"Jost",sans-serif;font-size:12px;background:var(--ivory);resize:none;height:90px;margin-bottom:.5rem;color:var(--deep);box-sizing:border-box}
+.ham-feedback textarea:focus{outline:none;border-color:var(--crimson)}
+.ham-feedback-send{width:100%;padding:10px;background:var(--deep);color:var(--ivory);border:none;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.ham-feedback-send:hover{background:var(--crimson)}
+.ham-cart-cta{display:block;width:calc(100% - 3rem);margin:1rem 1.5rem;padding:13px;background:var(--crimson);color:var(--ivory);text-align:center;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:background .2s;flex-shrink:0}
+.ham-cart-cta:hover{background:var(--deep)}
+.hamburger-overlay{position:fixed;inset:0;background:rgba(28,10,0,.5);z-index:298;opacity:0;pointer-events:none;transition:opacity .3s}
+.hamburger-overlay.open{opacity:1;pointer-events:all}
+.hamburger-drawer{position:fixed;left:0;top:0;bottom:0;width:280px;background:var(--ivory);z-index:299;transform:translateX(-100%);transition:transform .4s cubic-bezier(.25,.46,.45,.94);display:flex;flex-direction:column;padding:1.5rem}
+.hamburger-drawer.open{transform:translateX(0)}
+.hamburger-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.hamburger-drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:400;margin:0}
+.hamburger-close{background:none;border:none;cursor:pointer;font-size:18px;color:var(--muted);padding:0;line-height:1}
+.hamburger-search{display:flex;gap:0;margin-bottom:1rem}
+.hamburger-search input{flex:1;padding:10px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:13px;background:var(--ivory);color:var(--deep);border-right:none}
+.hamburger-search input:focus{outline:none;border-color:var(--crimson)}
+.hamburger-search button{padding:10px 14px;background:var(--crimson);color:var(--ivory);border:none;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.hamburger-search button:hover{background:var(--deep)}
+.hamburger-nav{padding:.25rem 0;border-bottom:1px solid var(--border)}
+.hamburger-nav a{display:block;padding:13px 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);border-bottom:1px solid rgba(139,26,26,.07);transition:color .2s;text-decoration:none}
+.hamburger-nav a:last-child{border-bottom:none}
+.hamburger-nav a:hover{color:var(--crimson);background:var(--warm)}
+.hamburger-section{padding:1rem 0;border-bottom:1px solid var(--border)}
+.hamburger-section .ham-stitle{margin-bottom:.875rem}
+.hamburger-section .ham-ci{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.75rem}
+.hamburger-section .ham-ci svg{width:15px;height:15px;stroke:var(--crimson);fill:none;stroke-width:1.5;flex-shrink:0;margin-top:2px}
+.hamburger-section .ham-ci p{font-size:12px;color:var(--muted);margin:0}
+.hamburger-section .ham-ci a{color:var(--crimson);text-decoration:none;padding:0;border:none}
+.hamburger-cart-cta{display:block;width:100%;padding:13px;background:var(--crimson);color:var(--ivory);text-align:center;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:background .2s;margin-top:1rem;box-sizing:border-box}
+.hamburger-cart-cta:hover{background:var(--deep)}
+/* mobile responsive */
+@media(max-width:860px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  .nav-btn-label{display:none}
+}
+@media(max-width:480px){
+  nav{height:60px;padding:0 4vw}
+  .nav-logo img,.nav-logo a{height:60px}
+}
+/* global mobile overflow fix */
+body{overflow-x:hidden;max-width:100vw}
+*, *::before, *::after{box-sizing:border-box}
+img{max-width:100%}
+
+/* ── GLOBAL MOBILE OVERFLOW FIX ── */
+@media(max-width:860px){
+  .product-grid{grid-template-columns:repeat(2,1fr)!important}
+  .cat-grid{grid-template-columns:1fr!important}
+  .about-strip,.detail-grid{grid-template-columns:1fr!important}
+  .footer-grid{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:500px){
+  .product-grid{grid-template-columns:repeat(2,1fr)!important;gap:.75rem!important}
+  .footer-grid{grid-template-columns:1fr!important}
+  .ham-drawer{width:min(280px,90vw)!important}
+  .detail-images-col{max-height:300px!important}
+}
+</style>
+
+<!-- ── PREMIUM EFFECTS ── -->
+<style>
+@keyframes goldShimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(201,151,58,0)}50%{box-shadow:0 0 18px 4px rgba(201,151,58,.18)}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ripple{0%{transform:scale(0);opacity:.5}100%{transform:scale(4);opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes borderGlow{0%,100%{border-color:rgba(139,26,26,.18)}50%{border-color:rgba(201,151,58,.45)}}
+
+/* ── NAV glass + scroll shadow ── */
+nav{background:rgba(250,245,237,.84)!important;backdrop-filter:blur(24px) saturate(1.5)!important;transition:box-shadow .4s,background .4s!important}
+nav.scrolled{box-shadow:0 4px 32px rgba(28,10,0,.08)!important}
+.nav-links a{transition:color .3s,letter-spacing .3s!important}
+.nav-links a:hover{letter-spacing:.25em!important}
+.nav-links a::after{height:1.5px!important;background:linear-gradient(90deg,transparent,var(--crimson),transparent)!important;transition:width .4s cubic-bezier(.4,0,.2,1)!important}
+.nav-links .track-link{transition:background .3s,color .3s,box-shadow .3s,transform .2s!important;position:relative;overflow:hidden}
+.nav-links .track-link::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s}
+.nav-links .track-link:hover::before{transform:translateX(100%)}
+.nav-links .track-link:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(139,26,26,.22)!important}
+.hamburger span{transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.hamburger:hover span{background:var(--crimson)!important}
+
+/* ── Shimmer headings ── */
+.eyebrow,.hero-eyebrow,.page-eyebrow,.success-eyebrow{background:linear-gradient(90deg,var(--gold),#E8B84B,var(--gold));background-size:250% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 4s linear infinite;display:inline-block}
+h1 em,h2 em,.hero-title em,.success-title em{background:linear-gradient(110deg,var(--crimson) 20%,#C0392B 42%,#E07060 55%,var(--crimson) 78%);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 5s linear infinite}
+
+/* ── Buttons — ripple + lift + shine sweep ── */
+.btn-primary,.btn-outline,.track-btn,.ham-cart-cta,.hamburger-cart-cta{position:relative;overflow:hidden;transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.btn-primary::before,.btn-outline::before,.track-btn::before,.ham-cart-cta::before,.hamburger-cart-cta::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s;pointer-events:none}
+.btn-primary:hover::before,.btn-outline:hover::before,.track-btn:hover::before,.ham-cart-cta:hover::before,.hamburger-cart-cta:hover::before{transform:translateX(100%)}
+.btn-primary:hover{transform:translateY(-2px)!important;box-shadow:0 8px 24px rgba(139,26,26,.3)!important}
+.btn-outline:hover{transform:translateY(-2px)!important;box-shadow:0 8px 22px rgba(139,26,26,.18)!important}
+
+/* ── Product cards ── */
+.product-card{transition:transform .4s cubic-bezier(.4,0,.2,1),box-shadow .4s!important}
+.product-card:hover{transform:translateY(-6px)!important;box-shadow:0 16px 48px rgba(28,10,0,.12)!important}
+.product-card:hover .product-thumb{box-shadow:0 0 0 1.5px var(--gold)!important}
+.quick-add-btn{transition:background .25s,letter-spacing .25s!important}
+.quick-add-btn:hover{letter-spacing:.2em!important}
+.color-dot{transition:transform .2s,box-shadow .2s;cursor:pointer}
+.color-dot:hover{transform:scale(1.5)!important;box-shadow:0 0 0 2px var(--ivory),0 0 0 3.5px rgba(139,26,26,.35)!important}
+
+/* ── Category cards ── */
+.cat-card::before{content:'';position:absolute;inset:0;border:1.5px solid rgba(201,151,58,0);z-index:5;pointer-events:none;transition:border-color .4s,box-shadow .4s;border-radius:var(--radius)}
+.cat-card:hover::before{border-color:rgba(201,151,58,.5);box-shadow:inset 0 0 40px rgba(201,151,58,.07)}
+
+/* ── Section headings divider ── */
+.section-label::after{content:'';display:block;width:32px;height:1.5px;background:linear-gradient(90deg,var(--gold),transparent);margin:.9rem auto 0;border-radius:2px}
+
+/* ── Trust items ── */
+.trust-item{transition:transform .4s!important}
+.trust-item:hover{transform:translateY(-5px)!important}
+.trust-item:hover svg{animation:pulseGlow .9s ease infinite,floatY 2s ease infinite}
+
+/* ── Testimonial cards ── */
+.testimonial-card{border-top:2px solid transparent!important;transition:transform .4s,box-shadow .4s,border-color .4s!important}
+.testimonial-card:hover{border-top-color:var(--gold)!important;transform:translateY(-6px)!important;box-shadow:0 20px 50px rgba(28,10,0,.1)!important}
+.testimonial-card:hover .stars{letter-spacing:5px!important}
+
+/* ── Footer links ── */
+.footer-col ul a{position:relative;padding-bottom:1px;transition:color .25s,padding-left .3s!important}
+.footer-col ul a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--gold);transition:width .3s}
+.footer-col ul a:hover::after{width:100%}
+.footer-col ul a:hover{color:var(--gold)!important;padding-left:4px!important}
+.social-links a{transition:all .3s cubic-bezier(.4,0,.2,1)!important}
+.social-links a:hover{transform:rotate(10deg) scale(1.12)!important;border-color:var(--gold)!important;background:rgba(201,151,58,.15)!important}
+
+/* ── Form inputs — gold focus glow ── */
+input:not([type=checkbox]):not([type=radio]),
+textarea, select{transition:border-color .25s,box-shadow .25s!important}
+input:not([type=checkbox]):not([type=radio]):focus,
+textarea:focus{border-color:var(--crimson)!important;box-shadow:0 0 0 3px rgba(139,26,26,.08),0 2px 12px rgba(139,26,26,.08)!important;outline:none!important}
+select:focus{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,151,58,.1)!important;outline:none!important}
+
+/* ── Hamburger nav links hover ── */
+.ham-nav a,.hamburger-nav a{transition:color .25s,padding-left .3s,background .25s!important}
+.ham-nav a:hover,.hamburger-nav a:hover{padding-left:1.8rem!important}
+
+/* ── Scroll to top button ── */
+#scrollTopBtn{position:fixed;bottom:2.2rem;right:2rem;width:42px;height:42px;background:var(--crimson);color:var(--ivory);border:none;border-radius:50%;cursor:pointer;font-size:16px;z-index:390;opacity:0;pointer-events:none;transition:opacity .4s,transform .3s;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(139,26,26,.3)}
+#scrollTopBtn.visible{opacity:1;pointer-events:all}
+#scrollTopBtn:hover{transform:scale(1.1) translateY(-2px)!important;background:var(--deep)!important}
+#scrollTopBtn::after{content:'';position:absolute;inset:0;border-radius:50%;animation:pulseGlow 2s ease infinite}
+
+/* ── Cursor gold dot (desktop) ── */
+#cursorDot{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:9999;opacity:0;transform:translate(-50%,-50%);transition:opacity .3s,width .2s,height .2s;mix-blend-mode:multiply}
+#cursorDot.active{opacity:.65}
+
+/* ── Instagram pulse ring ── */
+.ig-pulse{position:absolute;inset:-4px;border-radius:8px;border:2px solid rgba(255,255,255,0.7);animation:igPulse 1.8s ease-out infinite;pointer-events:none}
+@keyframes igPulse{0%{opacity:.8;transform:scale(1)}70%{opacity:0;transform:scale(1.7)}100%{opacity:0;transform:scale(1.7)}}
+
+/* ── Gallery nav arrows (mobile) ── */
+#galPrev,#galNext{transition:background .2s,transform .15s!important}
+#galPrev:active,#galNext:active{transform:translateY(-50%) scale(.9)!important}
+#galDots .gdot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);transition:background .25s,transform .25s;cursor:pointer}
+#galDots .gdot.active{background:#fff;transform:scale(1.3)}
+
+/* ── Size Guide Modal ── */
+#sizeGuideModal{display:none;position:fixed;inset:0;z-index:9998;background:rgba(28,10,0,.6);align-items:center;justify-content:center;padding:1rem}
+#sizeGuideModal.open{display:flex}
+.sg-box{background:var(--ivory);max-width:480px;width:100%;border-radius:4px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto}
+.sg-head{background:var(--deep);color:var(--ivory);padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.sg-head h3{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300;letter-spacing:.06em}
+.sg-close{background:rgba(255,255,255,.12);border:none;color:var(--ivory);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+.sg-body{padding:1.5rem}
+.sg-note{font-size:12px;color:var(--muted);margin-bottom:1.25rem;line-height:1.6;background:rgba(201,151,58,.08);border-left:3px solid var(--gold);padding:.75rem 1rem}
+.sg-table{width:100%;border-collapse:collapse;font-size:12px}
+.sg-table th{background:var(--deep);color:var(--ivory);padding:9px 12px;text-align:left;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:400}
+.sg-table td{padding:9px 12px;border-bottom:1px solid var(--border)}
+.sg-table tr:last-child td{border-bottom:none}
+.sg-table tr:nth-child(even) td{background:var(--warm)}
+</style>
+
+<style>
+/* Product detail */
+.gallery-main{transition:box-shadow .4s!important}
+.gallery-main:hover{box-shadow:0 8px 32px rgba(28,10,0,.12)!important;cursor:zoom-in}
+.thumb-img{transition:border-color .25s,transform .25s,box-shadow .25s!important}
+.thumb-img:hover{transform:scale(1.05)!important;box-shadow:0 4px 14px rgba(28,10,0,.1)!important}
+.thumb-img.active{border-color:var(--crimson)!important;box-shadow:0 0 0 1px var(--crimson)!important}
+.gallery-wl{transition:background .25s,transform .3s,box-shadow .3s!important}
+.gallery-wl:hover{transform:scale(1.1)!important;box-shadow:0 6px 18px rgba(139,26,26,.25)!important}
+.size-btn,.size-option{transition:all .25s!important}
+.size-btn:hover,.size-option:hover{border-color:var(--crimson)!important;transform:scale(1.06)!important}
+.color-swatch{transition:transform .25s,box-shadow .25s!important}
+.color-swatch:hover{transform:scale(1.2)!important;box-shadow:0 0 0 2px var(--ivory),0 0 0 3.5px var(--crimson)!important}
+.related-grid .product-card{transition:transform .4s,box-shadow .4s!important}
+.add-to-cart-btn,.atc-btn{position:relative;overflow:hidden;transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.add-to-cart-btn::before,.atc-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s}
+.add-to-cart-btn:hover::before,.atc-btn:hover::before{transform:translateX(100%)}
+.add-to-cart-btn:hover,.atc-btn:hover{transform:translateY(-2px)!important;box-shadow:0 8px 24px rgba(139,26,26,.3)!important}
+.saree-info-card{transition:border-color .3s,box-shadow .3s!important}
+.saree-info-card:hover{border-color:var(--gold)!important;box-shadow:0 4px 20px rgba(201,151,58,.1)!important}
+</style>
+</head>
+<body>
+
+<nav>
+  <button class="hamburger" onclick="toggleHam()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="shop.html">Shop</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="contact.html">Contact</a></li>
+  </ul>
+  <div class="nav-logo"><a href="index.html"><img src="img/png.svg" alt="SriLabel" onerror="this.outerHTML='<span class=&quot;nav-logo-text&quot;>SRILABEL</span>'"></a></div>
+  <div class="nav-actions">
+    <div class="nav-search-wrap" id="navSearchWrap">
+      <button class="nav-btn" onclick="toggleNavSearch()" aria-label="Search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="nav-btn-label">Search</span>
+      </button>
+      <div class="nav-search-bar" id="navSearchBar">
+        <input type="text" id="navSearchInput" placeholder="Search sarees, suits…" onkeydown="if(event.key==='Enter')doNavSearch()">
+        <button class="search-go" onclick="doNavSearch()">→</button>
+        <button class="search-close" onclick="toggleNavSearch()">✕</button>
+      </div>
+    </div>
+    <div class="nav-cart-wrap">
+      <button class="nav-btn nav-cart" onclick="window.location.href='cart.html'" aria-label="Cart">
+        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="nav-btn-label">Bag (<span id="cartCount" class="cart-count">0</span>)</span>
+      </button>
+      <span class="cart-badge" id="cartBadge"></span>
+    </div>
+  </div>
+</nav>
+
+<!-- HAMBURGER MENU -->
+<div class="hamburger-overlay" id="hamOverlay" onclick="toggleHam()"></div>
+<div class="hamburger-drawer" id="hamDrawer">
+  <div class="hamburger-drawer-head">
+    <h3>SRILABEL</h3>
+    <button class="hamburger-close" onclick="toggleHam()">✕</button>
+  </div>
+  <div class="hamburger-search">
+    <input type="text" id="hamSearchInput" placeholder="Search sarees, suits…" onkeydown="if(event.key==='Enter')doHamSearch()">
+    <button onclick="doHamSearch()">→</button>
+  </div>
+  <div class="hamburger-nav">
+    <a href="index.html">Home</a>
+    <a href="shop.html">Shop</a>
+    <a href="shop.html?category=sarees">Sarees</a>
+    <a href="shop.html?category=suits">Women's Suits</a>
+    <a href="shop.html?category=co-ords">Co-Ords</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </div>
+  <div class="hamburger-section">
+    <p class="ham-stitle">Account</p>
+    <div class="ham-ci">
+      <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <p><a href="cart.html">Shopping Bag</a></p>
+    </div>
+  </div>
+  <a href="shop.html" class="hamburger-cart-cta">Shop Now</a>
+</div>
+
+
+<div class="breadcrumb" id="breadcrumb">
+  <a href="index.html">Home</a> ›
+  <a href="shop.html">Shop</a> ›
+  <span id="bcProduct">Loading…</span>
+</div>
+
+<div class="product-wrap">
+  <div class="gallery-col" id="galleryCol">
+    <div class="gallery-thumbs" id="galleryThumbs"></div>
+    <div class="gallery-main" id="galleryMain" style="overflow:visible">
+      <img id="mainImg" src="" alt="">
+      <div class="gallery-badge" id="galBadge" style="display:none"></div>
+      <div class="gallery-discount" id="galDiscount" style="display:none"></div>
+      <button class="gallery-wl" id="galWl" onclick="handleWishlist()">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+      <a id="igBtn" href="#" target="_blank" rel="noopener" style="display:none;position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:10;background:linear-gradient(135deg,rgba(240,148,51,0.92),rgba(188,24,136,0.92));border-radius:40px;padding:9px 18px 9px 12px;align-items:center;gap:9px;text-decoration:none;box-shadow:0 4px 20px rgba(188,24,136,0.35);cursor:pointer;white-space:nowrap;backdrop-filter:blur(8px)">
+        <span style="position:relative;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;position:relative;z-index:1"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="rgba(255,255,255,0.25)"/><circle cx="12" cy="12" r="4.2" stroke="white" stroke-width="1.7" fill="none"/><circle cx="17.2" cy="6.8" r="1.1" fill="white"/></svg><span class="ig-pulse"></span></span>
+        <span style="display:flex;flex-direction:column;line-height:1.2"><span style="font-family:'Jost',sans-serif;font-size:12px;font-weight:500;color:#fff;letter-spacing:.04em">Click here</span><span style="font-family:'Jost',sans-serif;font-size:10px;color:rgba(255,255,255,0.8);letter-spacing:.06em">View on Instagram</span></span>
+      </a>
+      <!-- Gallery prev/next arrows — bottom of image -->
+      <button id="galPrev" onclick="galleryNav(-1)" aria-label="Previous image" style="position:absolute;left:12px;bottom:14px;z-index:10;width:34px;height:34px;border-radius:50%;border:none;background:rgba(28,10,0,0.45);box-shadow:0 2px 8px rgba(0,0,0,0.2);cursor:pointer;font-size:20px;color:#fff;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);line-height:1">&#8249;</button>
+      <button id="galNext" onclick="galleryNav(1)" aria-label="Next image" style="position:absolute;right:12px;bottom:14px;z-index:10;width:34px;height:34px;border-radius:50%;border:none;background:rgba(28,10,0,0.45);box-shadow:0 2px 8px rgba(0,0,0,0.2);cursor:pointer;font-size:20px;color:#fff;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);line-height:1">&#8250;</button>
+      <!-- No dot indicators -->
+    </div>
+    <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+      <img class="lightbox-img" id="lightboxImg" src="" alt="">
+      <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+      <button class="lightbox-nav lightbox-prev" onclick="changeLightboxImg(-1)">&#8249;</button>
+      <button class="lightbox-nav lightbox-next" onclick="changeLightboxImg(1)">&#8250;</button>
+      <div class="lightbox-dots" id="lightboxDots"></div>
+    </div>
+  </div>
+  <div class="info-col" id="infoCol"></div>
+</div>
+
+<section class="related-section">
+  <div style="max-width:1400px;margin:0 auto">
+    <h2>You May Also Love</h2>
+    <p>Handpicked pieces from our collection</p>
+    <div class="related-grid" id="relatedGrid"></div>
+  </div>
+</section>
+
+<div class="cart-overlay" id="cartOverlay" onclick="closeCartDrawer()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="drawer-head">
+    <h3>Your Bag</h3>
+    <button class="drawer-close" onclick="closeCartDrawer()">✕</button>
+  </div>
+  <div id="cartDrawerBody"></div>
+  <div id="cartDrawerFooter" style="display:none"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- SIZE GUIDE MODAL -->
+<div id="sizeGuideModal" onclick="if(event.target===this)closeSizeGuide()">
+  <div class="sg-box">
+    <div class="sg-head">
+      <h3>Size Guide</h3>
+      <button class="sg-close" onclick="closeSizeGuide()">&#x2715;</button>
+    </div>
+    <div class="sg-body">
+      <p class="sg-note">Measurements are in inches. If you're between sizes, we recommend sizing up for a comfortable fit.</p>
+      <table class="sg-table">
+        <thead><tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hips</th><th>Length</th></tr></thead>
+        <tbody>
+          <tr><td>XS</td><td>32–33</td><td>26–27</td><td>35–36</td><td>52</td></tr>
+          <tr><td>S</td><td>34–35</td><td>28–29</td><td>37–38</td><td>52</td></tr>
+          <tr><td>M</td><td>36–37</td><td>30–31</td><td>39–40</td><td>53</td></tr>
+          <tr><td>L</td><td>38–40</td><td>32–34</td><td>41–43</td><td>54</td></tr>
+          <tr><td>XL</td><td>41–43</td><td>35–37</td><td>44–46</td><td>54</td></tr>
+          <tr><td>XXL</td><td>44–46</td><td>38–40</td><td>47–49</td><td>55</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:11px;color:var(--muted);margin-top:1rem;line-height:1.6">For any queries regarding sizing, feel free to reach us on <a href="https://wa.me/917550033240" style="color:var(--gold)">WhatsApp</a>.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-brand-name">SRILABEL</span>
+      <p>Handcrafted Indian sarees & women's suits. Born from centuries of weaving tradition.</p>
+      <div class="social-links" style="display:flex;gap:.875rem;margin-top:1rem">
+        <a href="https://www.instagram.com/srilabel2025?igsh=dTljZjV2eDFnenp1" target="_blank" rel="noopener" aria-label="Instagram" style="width:34px;height:34px;border:1px solid rgba(250,245,237,.18);display:flex;align-items:center;justify-content:center;border-radius:50%;transition:all .2s"><svg viewBox="0 0 24 24" width="16" height="16" stroke="rgba(250,245,237,.6)" fill="none" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
+        <a href="https://wa.me/917550033240" target="_blank" rel="noopener" aria-label="WhatsApp" style="width:34px;height:34px;border:1px solid rgba(250,245,237,.18);display:flex;align-items:center;justify-content:center;border-radius:50%;transition:all .2s"><svg viewBox="0 0 24 24" width="16" height="16" stroke="rgba(250,245,237,.6)" fill="none" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a>
+      </div>
+    </div>
+    <div class="footer-col"><h4>Shop</h4><ul><li><a href="shop.html">All Products</a></li><li><a href="shop.html?category=sarees">Sarees</a></li><li><a href="shop.html?category=suits">Women's Suits</a></li></ul></div>
+   
+    <div class="footer-col"><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="#"></a></li></ul></div>
+  </div>
+  <div class="footer-bottom"><span>© 2026 SriLabel. All rights reserved.</span><span>Crafted in India ♥</span></div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+let currentProduct = null;
+let selectedSize = '';
+let selectedColor = '';
+let selectedColorName = '';
+let qty = 1;
+let currentImgIndex = 0;
+let imgList = [];
+
+async function loadProductDetail(id) {
+  console.log('loadProductDetail called with id:', id);
+  const p = await getProductById(id);
+  if (!p) { 
+    console.log('Product not found! Redirecting to shop...');
+    window.location.href = 'shop.html'; 
+    return; 
+  }
+  currentProduct = p;
+  const isSaree = p.category && p.category.toLowerCase() === 'sarees';
+
+  // Safely normalise all fields so nothing is undefined
+  p.price        = parseInt(p.price)        || 0;
+  p.originalPrice= parseInt(p.originalPrice)|| p.price;
+  p.rating       = p.rating   || '5.0';
+  p.reviews      = p.reviews  || 0;
+  p.description  = p.description || '';
+  p.tag          = p.tag || '';
+  p.colors       = Array.isArray(p.colors)     ? p.colors     : [];
+  p.colorNames   = Array.isArray(p.colorNames) ? p.colorNames : [];
+  p.sizes        = Array.isArray(p.sizes)      ? p.sizes      : [];
+  p.images       = Array.isArray(p.images)     ? p.images     : [];
+  p.soldOutSizes = Array.isArray(p.soldOutSizes) ? p.soldOutSizes : [];
+  p.soldOut      = !!p.soldOut;
+
+  document.getElementById('bcProduct').textContent = p.name;
+  document.title = p.name + ' — SriLabel';
+
+  const mainImg = document.getElementById('mainImg');
+  imgList = p.images.length ? p.images : [p.image, p.image, p.image];
+  currentImgIndex = 0;
+  mainImg.src = imgList[0];
+  mainImg.alt = p.name;
+
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    mainImg.onclick = () => openLightbox(currentImgIndex);
+
+    // Show < > arrows and dots on mobile
+    const galPrev = document.getElementById('galPrev');
+    const galNext = document.getElementById('galNext');
+    if (imgList.length > 1) {
+      galPrev.style.display = 'flex';
+      galNext.style.display = 'flex';
+    }
+
+    let autoScroll = setInterval(() => {
+      if (!document.getElementById('lightbox').classList.contains('active')) {
+        galleryNav(1);
+      }
+    }, 3000);
+    // Stop auto-scroll on manual tap
+    galPrev.addEventListener('click', () => { clearInterval(autoScroll); });
+    galNext.addEventListener('click', () => { clearInterval(autoScroll); });
+
+    // Touch swipe support
+    let touchStartX = 0;
+    mainImg.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+    mainImg.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 40) galleryNav(dx < 0 ? 1 : -1);
+    }, {passive:true});
+
+    document.getElementById('lightboxDots').innerHTML = imgList.map((_, i) => `<div class="lightbox-dot ${i === 0 ? 'active' : ''}" onclick="openLightbox(${i})"></div>`).join('');
+  }
+
+  const badge = document.getElementById('galBadge');
+  const isFullySoldOut = (!isSaree && p.sizes.length) ? p.sizes.every(s => p.soldOutSizes.includes(s)) : p.soldOut;
+  if (isFullySoldOut) {
+    badge.textContent = 'Sold Out';
+    badge.style.display = 'block';
+    badge.style.background = '#5a5a5a';
+  } else if (p.badge) {
+    badge.textContent = p.badge; badge.style.display = 'block';
+  }
+
+  const discount = p.originalPrice > p.price ? Math.round((p.originalPrice - p.price) / p.originalPrice * 100) : 0;
+  const discBadge = document.getElementById('galDiscount');
+  if (discount > 0) { discBadge.textContent = `−${discount}%`; discBadge.style.display = 'block'; }
+
+  const thumbs = document.getElementById('galleryThumbs');
+  thumbs.innerHTML = imgList.map((img, i) => `
+    <img src="${img}" class="thumb-img ${i === 0 ? 'active' : ''}" onclick="switchImg('${img}', this)" onerror="this.style.display='none'">`).join('');
+
+  const wlBtn = document.getElementById('galWl');
+  if (isWishlisted(p.id)) wlBtn.classList.add('active');
+
+  // Instagram button
+  const igBtn = document.getElementById('igBtn');
+  if (p.instagramLink) {
+    igBtn.href = p.instagramLink;
+    igBtn.style.display = 'flex';
+  } else {
+    igBtn.style.display = 'none';
+  }
+
+  selectedSize = (!isSaree && p.sizes.length) ? (p.sizes.find(s => !p.soldOutSizes.includes(s)) || '') : '';
+  selectedColor = p.colors.length ? p.colors[0] : '';
+  selectedColorName = p.colorNames.length ? p.colorNames[0] : '';
+
+  const info = document.getElementById('infoCol');
+  const catLabel = isSaree ? "Handcrafted Saree" : "Women's Suit";
+
+  let selectionSection = '';
+  if (isSaree && p.sareeDetails) {
+    const sd = p.sareeDetails;
+    selectionSection = `
+    <div class="saree-info-card">
+      <p class="saree-info-card-title">Saree Specifications</p>
+      <div class="saree-specs">
+        <div class="saree-spec"><span class="saree-spec-label">Length</span><span class="saree-spec-value">${sd.length||'—'}</span></div>
+        <div class="saree-spec"><span class="saree-spec-label">Fabric</span><span class="saree-spec-value">${sd.fabric||'—'}</span></div>
+        <div class="saree-spec"><span class="saree-spec-label">Weave</span><span class="saree-spec-value">${sd.weave||'—'}</span></div>
+        <div class="saree-spec"><span class="saree-spec-label">Zari</span><span class="saree-spec-value">${sd.zari||'—'}</span></div>
+      </div>
+      <div class="saree-note">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Sarees are one-size-fits-all. The standard length of ${sd.length||'5.5m'} drapes beautifully for all body types.
+      </div>
+    </div>`;
+  } else if (!isSaree && p.sizes.length) {
+    selectionSection = `
+    <div style="margin-bottom:1.75rem">
+      <p class="option-label"><span>Size — <span id="selectedSizeName" style="color:var(--deep);font-weight:400">${selectedSize || 'Sold Out'}</span></span><a href="#" class="size-guide-link" onclick="event.preventDefault();openSizeGuide()">Size Guide →</a></p>
+      <div class="size-options">
+        ${p.sizes.map(s => {
+          const isSoldOut = p.soldOutSizes.includes(s);
+          return isSoldOut
+            ? `<button class="size-btn" disabled style="opacity:.4;text-decoration:line-through;cursor:not-allowed" title="Sold Out">${s}</button>`
+            : `<button class="size-btn ${s === selectedSize ? 'active' : ''}" onclick="selectSize(this,'${s}')">${s}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  info.innerHTML = `
+    <p class="product-category-tag">${catLabel}${p.tag ? ' · ' + p.tag : ''}</p>
+    <h1 class="product-title">${p.name}</h1>
+    <div class="product-rating-row">
+      <span class="stars">${'★'.repeat(5)}</span>
+      <span class="rating-score">${p.rating}</span>
+      <span class="rating-count">(${p.reviews} reviews)</span>
+    </div>
+    <div class="price-row">
+      <span class="main-price">₹${p.price.toLocaleString()}</span>
+      ${p.originalPrice > p.price ? `<span class="orig-price">₹${p.originalPrice.toLocaleString()}</span>` : ''}
+      ${discount > 0 ? `<span class="save-tag">Save ${discount}%</span>` : ''}
+    </div>
+
+    ${p.colors.length ? `
+    <div style="margin-bottom:1.5rem">
+      <p class="option-label"><span>Colour — <span id="selectedColorName" style="color:var(--deep);font-weight:400">${selectedColorName}</span></span></p>
+      <div class="color-options">
+        ${p.colors.map((c, i) => `<div class="color-swatch ${i === 0 ? 'active' : ''}" style="background:${c}" data-name="${p.colorNames[i]||''}" onclick="selectColor(this,'${c}','${p.colorNames[i]||''}')"></div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    ${selectionSection}
+
+    <div class="add-section">
+      <div class="qty-wrap">
+        <button onclick="changeQty(-1)">−</button>
+        <span id="qtyDisplay">${qty}</span>
+        <button onclick="changeQty(1)">+</button>
+      </div>
+      <button class="add-to-cart-btn" onclick="handleAddToCart()" ${isFullySoldOut ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>${isFullySoldOut ? 'Sold Out' : 'Add to Bag'}</button>
+    </div>
+    <button class="buy-now-btn" onclick="handleBuyNow()" ${isFullySoldOut ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>${isFullySoldOut ? 'Sold Out' : 'Buy Now — Secure Checkout →'}</button>
+
+    <div class="pincode-wrap">
+      <input type="text" id="pincodeInput" placeholder="Check delivery by pincode" maxlength="6" oninput="if(this.value.length===6)checkPincode(this.value)">
+      <button onclick="checkPincode(document.getElementById('pincodeInput').value)">Check</button>
+    </div>
+    <div id="pincodeResult"></div>
+
+    <div class="trust-badges">
+      <div class="trust-badge"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Pan-India Delivery</div>
+      <div class="trust-badge"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Authenticity Guaranteed</div>
+      <div class="trust-badge"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Secure Payments</div>
+    </div>
+
+    <div class="accordion">
+      <div class="accordion-header" onclick="toggleAccordion(this)"><span>Description</span><span class="accordion-icon">+</span></div>
+      <div class="accordion-body open"><p style="padding-bottom:1rem">${p.description || 'No description available.'}</p></div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header" onclick="toggleAccordion(this)"><span>Product Details</span><span class="accordion-icon">+</span></div>
+      <div class="accordion-body"><ul style="padding:.5rem 0 1rem">
+        <li>Category: ${catLabel}</li>
+        ${p.tag ? `<li>Type: ${p.tag}</li>` : ''}
+        ${isSaree && p.sareeDetails ? `<li>Length: ${p.sareeDetails.length||'—'}</li><li>Fabric: ${p.sareeDetails.fabric||'—'}</li>` : ''}
+        ${!isSaree && p.sizes.length ? `<li>Available Sizes: ${p.sizes.map(s => p.soldOutSizes.includes(s) ? `${s} (Sold Out)` : s).join(', ')}</li>` : ''}
+        ${p.colorNames.length ? `<li>Colours Available: ${p.colorNames.join(', ')}</li>` : ''}
+        <li>Rating: ${p.rating}/5 (${p.reviews} reviews)</li>
+      </ul></div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header" onclick="toggleAccordion(this)"><span>Care Instructions</span><span class="accordion-icon">+</span></div>
+      <div class="accordion-body"><ul style="padding:.5rem 0 1rem">
+        ${isSaree ? `
+        <li>Dry clean recommended for first wash</li>
+        <li>Hand wash separately in cold water thereafter</li>
+        <li>Do not wring or tumble dry</li>
+        <li>Dry in shade to preserve colour</li>
+        <li>Store folded in a muslin/cotton cloth</li>
+        <li>Iron on reverse side at medium heat</li>` : `
+        <li>Machine wash cold on gentle cycle</li>
+        <li>Wash dark colours separately</li>
+        <li>Do not bleach</li>
+        <li>Tumble dry low or air dry</li>
+        <li>Iron on medium heat</li>`}
+      </ul></div>
+    </div>
+    <div class="accordion">
+      <div class="accordion-header" onclick="toggleAccordion(this)"><span>Shipping & Returns</span><span class="accordion-icon">+</span></div>
+      <div class="accordion-body"><ul style="padding:.5rem 0 1rem">
+        <li>Pan-India delivery available</li>
+        <li>Express delivery available (1-2 days)</li>
+        <li>Standard delivery: 3-5 business days</li>
+        ${isSaree ? '<li>Sarees are non-exchangeable for size; only defects covered</li>' : '<li>Contact us for size exchange queries</li>'}
+      </ul></div>
+    </div>`;
+
+  const allProds = window.firebaseProductsCache || [];
+  const related = allProds.filter(pr => pr.id !== p.id && (pr.category === p.category || pr.tag === p.tag)).slice(0, 4);
+  const fallback = allProds.filter(pr => pr.id !== p.id).slice(0, 4);
+  document.getElementById('relatedGrid').innerHTML = (related.length >= 2 ? related : fallback).map(productCardHTML).join('');
+}
+
+function galleryNav(dir, index) {
+  if (typeof index === 'number') {
+    currentImgIndex = index;
+  } else {
+    currentImgIndex = (currentImgIndex + dir + imgList.length) % imgList.length;
+  }
+  const mainImg = document.getElementById('mainImg');
+  mainImg.style.opacity = '0';
+  mainImg.style.transform = dir >= 0 ? 'translateX(18px)' : 'translateX(-18px)';
+  mainImg.style.transition = 'opacity .22s, transform .22s';
+  setTimeout(() => {
+    mainImg.src = imgList[currentImgIndex];
+    mainImg.style.transform = dir >= 0 ? 'translateX(-8px)' : 'translateX(8px)';
+    mainImg.style.opacity = '1';
+    mainImg.style.transition = 'opacity .22s, transform .22s';
+    setTimeout(() => { mainImg.style.transform = 'translateX(0)'; }, 10);
+  }, 180);
+  // Update thumbs
+  document.querySelectorAll('.thumb-img').forEach((t, i) => t.classList.toggle('active', i === currentImgIndex));
+}
+
+function switchImg(src, thumbEl) {
+  const i = imgList.indexOf(src);
+  if (i !== -1) currentImgIndex = i;
+  const mainImg = document.getElementById('mainImg');
+  mainImg.style.opacity = '0';
+  mainImg.style.transform = 'scale(1.02)';
+  mainImg.style.transition = 'opacity .3s, transform .3s';
+  setTimeout(() => {
+    mainImg.src = src;
+    mainImg.style.opacity = '1';
+    mainImg.style.transform = 'scale(1)';
+  }, 200);
+  document.querySelectorAll('.thumb-img').forEach(t => t.classList.remove('active'));
+  thumbEl.classList.add('active');
+}
+
+function selectColor(el, color, name) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  selectedColor = color;
+  selectedColorName = name;
+  const label = document.getElementById('selectedColorName');
+  if (label) label.textContent = name;
+}
+
+function selectSize(el, size) {
+  document.querySelectorAll('.size-btn').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  selectedSize = size;
+  const label = document.getElementById('selectedSizeName');
+  if (label) label.textContent = size;
+}
+
+function changeQty(delta) {
+  qty = Math.max(1, qty + delta);
+  const display = document.getElementById('qtyDisplay');
+  if (display) display.textContent = qty;
+}
+
+function handleAddToCart() {
+  const isSaree = currentProduct && currentProduct.category === 'sarees';
+  if (!isSaree && currentProduct.sizes && currentProduct.sizes.length && !selectedSize) {
+    showToast('Selected size is sold out, please choose another');
+    document.querySelector('.size-options')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if ((isSaree || !currentProduct.sizes || !currentProduct.sizes.length) && currentProduct.soldOut) {
+    showToast('This product is sold out');
+    return;
+  }
+  addToCart(currentProduct.id, qty, selectedSize, selectedColorName);
+}
+
+async function handleBuyNow() {
+  const isSaree = currentProduct && currentProduct.category === 'sarees';
+  if (!isSaree && currentProduct.sizes && currentProduct.sizes.length && !selectedSize) {
+    showToast('Selected size is sold out, please choose another');
+    return;
+  }
+  if ((isSaree || !currentProduct.sizes || !currentProduct.sizes.length) && currentProduct.soldOut) {
+    showToast('This product is sold out');
+    return;
+  }
+  // Buy Now: store a temporary "buy now" item in sessionStorage and go straight to checkout
+  // Do NOT add to cart
+  const price = parseInt(currentProduct.price) || 0;
+  const originalPrice = parseInt(currentProduct.originalPrice) || price;
+  const key = `${currentProduct.id}-${selectedSize}-${selectedColorName}`;
+  const buyNowItem = [{
+    ...currentProduct,
+    id: currentProduct.id,
+    name: currentProduct.name,
+    price: price,
+    originalPrice: originalPrice,
+    image: currentProduct.image,
+    tag: currentProduct.tag,
+    quantity: qty,
+    size: selectedSize,
+    color: selectedColorName,
+    key: key
+  }];
+  sessionStorage.setItem('SriLabel_buyNow', JSON.stringify(buyNowItem));
+  window.location.href = 'checkout.html?buynow=1';
+}
+
+function handleWishlist() {
+  if (!currentProduct) return;
+  toggleWishlist(currentProduct.id);
+  const wlBtn = document.getElementById('galWl');
+  wlBtn.classList.toggle('active', isWishlisted(currentProduct.id));
+}
+
+function toggleAccordion(header) {
+  const body = header.nextElementSibling;
+  const icon = header.querySelector('.accordion-icon');
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.accordion-body.open').forEach(b => {
+    b.classList.remove('open');
+    b.previousElementSibling.querySelector('.accordion-icon').textContent = '+';
+  });
+  if (!isOpen) {
+    body.classList.add('open');
+    icon.textContent = '−';
+  }
+}
+
+function scrollGallery(dir) {
+  if (!imgList.length) return;
+  currentImgIndex = (currentImgIndex + dir + imgList.length) % imgList.length;
+  document.getElementById('mainImg').src = imgList[currentImgIndex];
+}
+
+function openLightbox(idx) {
+  currentImgIndex = idx;
+  document.getElementById('lightboxImg').src = imgList[idx];
+  document.getElementById('lightbox').classList.add('active');
+  updateLightboxDots();
+}
+function closeLightbox(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('lightbox').classList.remove('active');
+}
+function changeLightboxImg(dir) {
+  currentImgIndex = (currentImgIndex + dir + imgList.length) % imgList.length;
+  document.getElementById('lightboxImg').src = imgList[currentImgIndex];
+  updateLightboxDots();
+}
+function updateLightboxDots() {
+  document.querySelectorAll('.lightbox-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === currentImgIndex);
+  });
+}
+function toggleHam(){
+  document.getElementById('hamDrawer').classList.toggle('open');
+  document.getElementById('hamOverlay').classList.toggle('open');
+  document.querySelector('.hamburger').classList.toggle('active');
+}
+function doHamSearch(){
+  var q=document.getElementById('hamSearchInput').value.trim();
+  if(q) window.location.href='shop.html?search='+encodeURIComponent(q);
+}
+function toggleNavSearch(){
+  var bar=document.getElementById('navSearchBar');
+  bar.classList.toggle('open');
+  if(bar.classList.contains('open')) document.getElementById('navSearchInput').focus();
+}
+function doNavSearch(){
+  var q=document.getElementById('navSearchInput').value.trim();
+  if(q) window.location.href='shop.html?search='+encodeURIComponent(q);
+}
+document.addEventListener('click',function(e){
+  var bar=document.getElementById('navSearchBar');
+  var wrap=document.getElementById('navSearchWrap');
+  if(bar && wrap && bar.classList.contains('open') && !wrap.contains(e.target)) bar.classList.remove('open');
+});
+
+console.log('product-detail.html loaded, full URL:', window.location.href);
+
+window.addEventListener('load', function() {
+  var id = null;
+  
+  // Try URL search params
+  const urlParams = new URLSearchParams(window.location.search);
+  id = urlParams.get('id');
+  console.log('1. URL search param id:', id);
+  
+  // Try sessionStorage as backup
+  if (!id) {
+    id = sessionStorage.getItem('clickedProductId');
+    console.log('2. sessionStorage id:', id);
+  }
+  
+  // Try hash
+  if (!id && window.location.hash) {
+    const hashParts = window.location.hash.split('id=');
+    if (hashParts.length > 1) {
+      id = hashParts[1].split('&')[0];
+      console.log('3. Hash id:', id);
+    }
+  }
+  
+  // Default
+  if (!id) {
+    console.log('WARNING: No id found! Defaulting to 1');
+    id = '1';
+  }
+  
+  console.log('FINAL Loading product with id:', id);
+  setTimeout(() => loadProductDetail(id), 300);
+});
+</script>
+
+<!-- ── PREMIUM EFFECTS JS ── -->
+<button id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+<div id="cursorDot"></div>
+<script>
+(function(){
+  /* Nav scroll shadow */
+  var nav=document.querySelector('nav');
+  var btn=document.getElementById('scrollTopBtn');
+  window.addEventListener('scroll',function(){
+    if(nav)nav.classList.toggle('scrolled',window.scrollY>10);
+    if(btn)btn.classList.toggle('visible',window.scrollY>380);
+  },{passive:true});
+
+  /* Cursor dot — desktop only */
+  var dot=document.getElementById('cursorDot');
+  if(dot && window.matchMedia('(pointer:fine)').matches){
+    var mx=0,my=0,cx=0,cy=0;
+    document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;dot.classList.add('active');});
+    document.addEventListener('mouseleave',function(){dot.classList.remove('active');});
+    (function loop(){
+      cx+=(mx-cx)*.13; cy+=(my-cy)*.13;
+      dot.style.left=cx+'px'; dot.style.top=cy+'px';
+      requestAnimationFrame(loop);
+    })();
+    document.querySelectorAll('a,button,.product-card,.cat-card,.testimonial-card,.value-card,.info-item,.cart-item').forEach(function(el){
+      el.addEventListener('mouseenter',function(){dot.style.width='20px';dot.style.height='20px';dot.style.opacity='.22';});
+      el.addEventListener('mouseleave',function(){dot.style.width='8px';dot.style.height='8px';dot.style.opacity='.65';});
+    });
+  }
+
+  /* Ripple on buttons */
+  document.querySelectorAll('.btn-primary,.btn-outline,.track-btn').forEach(function(b){
+    b.addEventListener('click',function(e){
+      var r=document.createElement('span');
+      r.style.cssText='position:absolute;border-radius:50%;background:rgba(255,255,255,.3);width:6px;height:6px;top:'+(e.offsetY-3)+'px;left:'+(e.offsetX-3)+'px;pointer-events:none;animation:ripple .55s ease-out forwards';
+      this.appendChild(r);setTimeout(function(){r.remove();},600);
+    });
+  });
+
+  /* Scroll-reveal fade-up */
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(e,i){
+        if(e.isIntersecting){
+          var el=e.target;
+          setTimeout(function(){el.style.opacity='1';el.style.transform='translateY(0)';},i*70);
+          obs.unobserve(el);
+        }
+      });
+    },{threshold:.12});
+    document.querySelectorAll('.section-label,.value-card,.info-item,.trust-item,.testimonial-card,.about-content,.contact-form,.order-track-header,.page-header,.shop-hero,.success-header').forEach(function(el){
+      el.style.opacity='0';el.style.transform='translateY(18px)';
+      el.style.transition='opacity .7s ease,transform .7s ease';
+      obs.observe(el);
+    });
+  }
+})();
+</script>
+<script>
+function openSizeGuide() {
+  document.getElementById('sizeGuideModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSizeGuide() {
+  document.getElementById('sizeGuideModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeSizeGuide();
+});
+</script>
+</body>
+</html>

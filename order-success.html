@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Placed — SriLabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--crimson:#8B1A1A;--gold:#C9973A;--deep:#1C0A00;--ivory:#FAF5ED;--warm:#F2E8D5;--muted:#8A7968;--border:rgba(139,26,26,0.18)}
+*,::before,::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ivory);color:var(--deep);font-family:'Jost',sans-serif;font-weight:300;letter-spacing:.02em;min-height:100vh;padding:2rem 1rem 4rem}
+
+/* Floating petals background */
+.petals{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.petal{position:absolute;top:-3rem;font-size:var(--s,1rem);color:rgba(139,26,26,.4);animation:petalFall var(--d,12s) linear infinite var(--delay,0s)}
+@keyframes petalFall{0%{transform:translateX(0) rotate(0deg);opacity:0;left:var(--l,50%)}10%{opacity:1}100%{transform:translateX(var(--x,30px)) translateY(110vh) rotate(720deg);opacity:0}}
+
+.page-wrap{position:relative;z-index:1;max-width:640px;margin:0 auto}
+
+/* HEADER */
+.success-header{text-align:center;padding:3rem 0 2rem;animation:fadeUp .7s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.check-ring{width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--crimson),#6B0F0F);display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem;box-shadow:0 12px 40px rgba(139,26,26,.3);animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both .2s}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.check-ring svg{width:38px;height:38px;stroke:#fff;fill:none;stroke-width:2.5}
+.success-eyebrow{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem}
+.success-title{font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:300;margin-bottom:.75rem;line-height:1.1}
+.success-subtitle{font-size:13px;color:var(--muted);line-height:1.8;max-width:440px;margin:0 auto}
+
+/* ORDER ID CARD */
+.order-id-card{background:linear-gradient(135deg,var(--deep) 0%,#3D1E0A 100%);color:var(--ivory);border-radius:4px;padding:1.75rem 2rem;margin:1.75rem 0;display:flex;justify-content:space-between;align-items:center;animation:fadeUp .7s ease both .2s}
+.order-id-label{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:rgba(201,151,58,.7);margin-bottom:.4rem}
+.order-id-value{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:400;letter-spacing:.08em;color:var(--gold)}
+.order-id-date{text-align:right}
+.order-id-date p{font-size:11px;color:rgba(250,245,237,.5);margin-bottom:.2rem}
+.order-id-date strong{font-size:13px;color:rgba(250,245,237,.85);font-weight:300}
+
+/* TRACKING BAR */
+.tracking-bar{background:var(--warm);border:1px solid var(--border);border-radius:4px;padding:1.5rem;margin:1.25rem 0;animation:fadeUp .7s ease both .3s}
+.tracking-title{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:1.25rem}
+.tracking-steps{display:flex;align-items:flex-start;justify-content:space-between;position:relative}
+.tracking-steps::before{content:'';position:absolute;top:14px;left:14px;right:14px;height:1px;background:var(--border)}
+.tracking-step{display:flex;flex-direction:column;align-items:center;gap:.5rem;flex:1;position:relative;z-index:1}
+.tracking-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:var(--ivory);display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .3s}
+.tracking-dot.active{background:var(--crimson);border-color:var(--crimson);color:white}
+.tracking-dot.done{background:var(--gold);border-color:var(--gold);color:white}
+.tracking-label{font-size:10px;letter-spacing:.08em;text-align:center;color:var(--muted);white-space:nowrap}
+.tracking-label.active{color:var(--crimson);font-weight:400}
+
+/* DELIVERY INFO */
+.delivery-card{border:1px solid var(--border);border-radius:4px;padding:1.25rem 1.5rem;margin:1.25rem 0;animation:fadeUp .7s ease both .4s}
+.delivery-card-title{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.875rem}
+.delivery-row{display:flex;gap:.75rem;margin-bottom:.625rem;font-size:13px}
+.delivery-row svg{width:15px;height:15px;stroke:var(--gold);fill:none;flex-shrink:0;margin-top:1px}
+.delivery-row span{color:var(--muted)}
+.delivery-row strong{color:var(--deep);font-weight:400}
+
+/* ORDER ITEMS */
+.order-items{border:1px solid var(--border);border-radius:4px;overflow:hidden;margin:1.25rem 0;animation:fadeUp .7s ease both .5s}
+.order-items-header{background:var(--warm);padding:.875rem 1.25rem;display:flex;justify-content:space-between;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.order-item{display:flex;gap:1rem;padding:.875rem 1.25rem;border-bottom:1px solid var(--border)}
+.order-item:last-child{border-bottom:none}
+.order-item img{width:52px;height:68px;object-fit:cover;border-radius:2px;flex-shrink:0}
+.order-item-info{flex:1;min-width:0}
+.order-item-info h4{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:400;margin-bottom:.2rem}
+.order-item-info p{font-size:11px;color:var(--muted);line-height:1.5}
+.order-item-price{font-size:13px;font-weight:400;flex-shrink:0;text-align:right}
+.order-totals{padding:.875rem 1.25rem;background:rgba(250,245,237,.5);border-top:1px solid var(--border)}
+.order-total-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:.35rem}
+.order-total-row.main{font-size:14px;color:var(--deep);font-weight:400;margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--border)}
+
+/* SAVINGS BANNER */
+.savings-banner{background:linear-gradient(135deg,rgba(201,151,58,.12),rgba(201,151,58,.06));border:1px solid rgba(201,151,58,.3);border-radius:4px;padding:1rem 1.25rem;text-align:center;font-size:13px;color:var(--deep);margin:1.25rem 0;animation:fadeUp .7s ease both .55s}
+.savings-banner strong{color:var(--crimson)}
+
+/* COPY BUTTON */
+.copy-id-btn{background:none;border:1px solid rgba(201,151,58,.4);color:var(--gold);font-size:10px;letter-spacing:.14em;padding:5px 12px;cursor:pointer;font-family:'Jost',sans-serif;text-transform:uppercase;transition:all .2s;border-radius:2px;margin-top:.5rem}
+.copy-id-btn:hover{background:var(--gold);color:var(--deep)}
+
+/* ACTIONS */
+.actions{display:flex;flex-direction:column;gap:.75rem;margin-top:2rem;animation:fadeUp .7s ease both .6s}
+.btn-primary{background:var(--crimson);color:var(--ivory);padding:14px 32px;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;text-align:center;display:block;transition:background .25s;border-radius:2px}
+.btn-primary:hover{background:var(--deep)}
+.btn-outline{border:1px solid var(--border);color:var(--deep);padding:14px 32px;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;text-align:center;display:block;transition:all .25s;border-radius:2px}
+.btn-outline:hover{background:var(--warm)}
+
+.note{font-size:11px;color:var(--muted);text-align:center;margin-top:1.25rem;line-height:1.7;animation:fadeUp .7s ease both .65s}
+.note strong{color:var(--deep);font-weight:400}
+
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--deep);color:var(--ivory);padding:12px 24px;font-size:12px;z-index:300;opacity:0;transition:all .4s ease;white-space:nowrap;border-radius:2px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<!-- ── UNIVERSAL NAV CSS ── -->
+<style>
+nav{position:sticky;top:0;z-index:200;background:rgba(250,245,237,.97);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 4vw;height:68px;backdrop-filter:blur(16px)}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:400;position:relative;padding-bottom:2px;transition:color .2s}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--crimson);transition:width .3s}
+.nav-links a:hover::after,.nav-links a.active::after{width:100%}
+.nav-logo a{display:block;height:85px;width:auto}
+.nav-logo img{height:85px;width:auto;object-fit:contain}
+.nav-logo-text{font-family:"Cormorant Garamond",serif;font-size:1.55rem;font-weight:400;color:var(--deep)}
+.nav-actions{display:flex;align-items:center;gap:.6rem}
+.nav-btn{background:none;border:none;cursor:pointer;color:var(--deep);display:flex;align-items:center;gap:.35rem;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;transition:color .2s;text-decoration:none;white-space:nowrap;padding:0}
+.nav-btn:hover{color:var(--crimson)}
+.nav-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;flex-shrink:0}
+.nav-cart-wrap{position:relative;display:flex;align-items:center}
+.cart-badge{position:absolute;top:-6px;right:-8px;background:var(--crimson);color:#fff;width:17px;height:17px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center}
+/* inline search bar */
+.nav-search-wrap{position:relative}
+.nav-search-bar{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--ivory);border:1px solid var(--border);z-index:20;white-space:nowrap}
+.nav-search-bar.open{display:flex}
+.nav-search-bar input{border:none;background:none;padding:9px 12px;font-family:"Jost",sans-serif;font-size:13px;width:200px;color:var(--deep)}
+.nav-search-bar input:focus{outline:none}
+.nav-search-bar button.search-go{padding:9px 12px;background:var(--crimson);color:var(--ivory);border:none;cursor:pointer;font-size:12px}
+.nav-search-bar button.search-close{padding:9px 10px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px}
+/* hamburger */
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;background:none;border:none;cursor:pointer;padding:8px;z-index:250}
+.hamburger span{width:22px;height:2px;background:var(--deep);transition:all .3s;display:block}
+.hamburger.active span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}
+.hamburger.active span:nth-child(2){opacity:0}
+.hamburger.active span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+/* drawer */
+.ham-overlay{position:fixed;inset:0;background:rgba(28,10,0,.55);z-index:298;opacity:0;pointer-events:none;transition:opacity .35s}
+.ham-overlay.open{opacity:1;pointer-events:all}
+.ham-drawer{position:fixed;left:0;top:0;bottom:0;width:min(300px,85vw);background:var(--ivory);z-index:299;transform:translateX(-100%);transition:transform .4s cubic-bezier(.25,.46,.45,.94);display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ham-drawer.open{transform:translateX(0)}
+.ham-head{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.5rem;border-bottom:1px solid var(--border);flex-shrink:0}
+.ham-head span{font-family:"Cormorant Garamond",serif;font-size:1.2rem;font-weight:400}
+.ham-close{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted);line-height:1;padding:0}
+.ham-search{padding:.875rem 1.5rem;border-bottom:1px solid var(--border)}
+.ham-search-row{display:flex;border:1px solid var(--border);overflow:hidden}
+.ham-search-row input{flex:1;padding:10px 12px;border:none;font-family:"Jost",sans-serif;font-size:13px;background:var(--ivory);min-width:0;color:var(--deep)}
+.ham-search-row input:focus{outline:none}
+.ham-search-row button{padding:10px 14px;background:var(--crimson);color:var(--ivory);border:none;cursor:pointer;font-size:14px;flex-shrink:0}
+.ham-nav{padding:.25rem 0;border-bottom:1px solid var(--border)}
+.ham-nav a{display:block;padding:13px 1.5rem;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);border-bottom:1px solid rgba(139,26,26,.07);transition:color .2s;text-decoration:none}
+.ham-nav a:last-child{border-bottom:none}
+.ham-nav a:hover{color:var(--crimson);background:var(--warm)}
+.ham-section{padding:1rem 1.5rem;border-bottom:1px solid var(--border)}
+.ham-stitle{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:.875rem;font-weight:500}
+.ham-ci{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.75rem}
+.ham-ci svg{width:15px;height:15px;stroke:var(--crimson);fill:none;stroke-width:1.5;flex-shrink:0;margin-top:2px}
+.ham-ci p{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+.ham-ci a{color:var(--crimson);text-decoration:none}
+.ham-coords{display:flex;gap:.5rem;align-items:center;font-size:11px;color:var(--muted);background:var(--warm);padding:7px 10px;margin-top:.5rem}
+.ham-coords svg{width:13px;height:13px;stroke:var(--gold);fill:none;stroke-width:1.5;flex-shrink:0}
+.ham-feedback textarea{width:100%;padding:9px 12px;border:1px solid var(--border);font-family:"Jost",sans-serif;font-size:12px;background:var(--ivory);resize:none;height:90px;margin-bottom:.5rem;color:var(--deep);box-sizing:border-box}
+.ham-feedback textarea:focus{outline:none;border-color:var(--crimson)}
+.ham-feedback-send{width:100%;padding:10px;background:var(--deep);color:var(--ivory);border:none;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.ham-feedback-send:hover{background:var(--crimson)}
+.ham-cart-cta{display:block;width:calc(100% - 3rem);margin:1rem 1.5rem;padding:13px;background:var(--crimson);color:var(--ivory);text-align:center;font-family:"Jost",sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:background .2s;flex-shrink:0}
+.ham-cart-cta:hover{background:var(--deep)}
+/* mobile responsive */
+@media(max-width:860px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  .nav-btn-label{display:none}
+}
+@media(max-width:480px){
+  nav{height:60px;padding:0 4vw}
+  .nav-logo img,.nav-logo a{height:60px}
+}
+/* global mobile overflow fix */
+body{overflow-x:hidden;max-width:100vw}
+*, *::before, *::after{box-sizing:border-box}
+img{max-width:100%}
+
+/* ── GLOBAL MOBILE OVERFLOW FIX ── */
+@media(max-width:860px){
+  .product-grid{grid-template-columns:repeat(2,1fr)!important}
+  .cat-grid{grid-template-columns:1fr!important}
+  .about-strip{grid-template-columns:1fr!important}
+  .trust-grid{grid-template-columns:repeat(2,1fr)!important}
+  .testimonial-grid{grid-template-columns:1fr!important}
+  .footer-grid{grid-template-columns:1fr 1fr!important}
+  .story-section{grid-template-columns:1fr!important}
+  .values-grid,.team-grid{grid-template-columns:1fr!important}
+  .contact-container{grid-template-columns:1fr!important}
+  .cart-wrap{grid-template-columns:1fr!important}
+  .also-grid{grid-template-columns:repeat(2,1fr)!important}
+}
+@media(max-width:500px){
+  .product-grid{grid-template-columns:repeat(2,1fr)!important;gap:.75rem!important}
+  .trust-grid{grid-template-columns:1fr 1fr!important}
+  .footer-grid{grid-template-columns:1fr!important}
+  .hero-cta{flex-direction:column!important}
+  .filter-bar{overflow-x:auto;flex-wrap:nowrap!important}
+  .filter-bar::-webkit-scrollbar{display:none}
+  .category-tabs{overflow-x:auto;flex-wrap:nowrap!important}
+  .category-tabs::-webkit-scrollbar{display:none}
+  .coupon-row{flex-direction:column!important}
+  .track-form{flex-direction:column!important}
+  .track-progress{gap:.5rem}
+  .track-step-label{font-size:9px!important}
+  .ham-drawer{width:min(280px,90vw)!important}
+}
+</style>
+
+<!-- ── PREMIUM EFFECTS ── -->
+<style>
+@keyframes goldShimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(201,151,58,0)}50%{box-shadow:0 0 18px 4px rgba(201,151,58,.18)}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ripple{0%{transform:scale(0);opacity:.5}100%{transform:scale(4);opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes borderGlow{0%,100%{border-color:rgba(139,26,26,.18)}50%{border-color:rgba(201,151,58,.45)}}
+
+/* ── NAV glass + scroll shadow ── */
+nav{background:rgba(250,245,237,.84)!important;backdrop-filter:blur(24px) saturate(1.5)!important;transition:box-shadow .4s,background .4s!important}
+nav.scrolled{box-shadow:0 4px 32px rgba(28,10,0,.08)!important}
+.nav-links a{transition:color .3s,letter-spacing .3s!important}
+.nav-links a:hover{letter-spacing:.25em!important}
+.nav-links a::after{height:1.5px!important;background:linear-gradient(90deg,transparent,var(--crimson),transparent)!important;transition:width .4s cubic-bezier(.4,0,.2,1)!important}
+.nav-links .track-link{transition:background .3s,color .3s,box-shadow .3s,transform .2s!important;position:relative;overflow:hidden}
+.nav-links .track-link::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s}
+.nav-links .track-link:hover::before{transform:translateX(100%)}
+.nav-links .track-link:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(139,26,26,.22)!important}
+.hamburger span{transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.hamburger:hover span{background:var(--crimson)!important}
+
+/* ── Shimmer headings ── */
+.eyebrow,.hero-eyebrow,.page-eyebrow,.success-eyebrow{background:linear-gradient(90deg,var(--gold),#E8B84B,var(--gold));background-size:250% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 4s linear infinite;display:inline-block}
+h1 em,h2 em,.hero-title em,.success-title em{background:linear-gradient(110deg,var(--crimson) 20%,#C0392B 42%,#E07060 55%,var(--crimson) 78%);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 5s linear infinite}
+
+/* ── Buttons — ripple + lift + shine sweep ── */
+.btn-primary,.btn-outline,.track-btn,.ham-cart-cta,.hamburger-cart-cta{position:relative;overflow:hidden;transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.btn-primary::before,.btn-outline::before,.track-btn::before,.ham-cart-cta::before,.hamburger-cart-cta::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s;pointer-events:none}
+.btn-primary:hover::before,.btn-outline:hover::before,.track-btn:hover::before,.ham-cart-cta:hover::before,.hamburger-cart-cta:hover::before{transform:translateX(100%)}
+.btn-primary:hover{transform:translateY(-2px)!important;box-shadow:0 8px 24px rgba(139,26,26,.3)!important}
+.btn-outline:hover{transform:translateY(-2px)!important;box-shadow:0 8px 22px rgba(139,26,26,.18)!important}
+
+/* ── Product cards ── */
+.product-card{transition:transform .4s cubic-bezier(.4,0,.2,1),box-shadow .4s!important}
+.product-card:hover{transform:translateY(-6px)!important;box-shadow:0 16px 48px rgba(28,10,0,.12)!important}
+.product-card:hover .product-thumb{box-shadow:0 0 0 1.5px var(--gold)!important}
+.quick-add-btn{transition:background .25s,letter-spacing .25s!important}
+.quick-add-btn:hover{letter-spacing:.2em!important}
+.color-dot{transition:transform .2s,box-shadow .2s;cursor:pointer}
+.color-dot:hover{transform:scale(1.5)!important;box-shadow:0 0 0 2px var(--ivory),0 0 0 3.5px rgba(139,26,26,.35)!important}
+
+/* ── Category cards ── */
+.cat-card::before{content:'';position:absolute;inset:0;border:1.5px solid rgba(201,151,58,0);z-index:5;pointer-events:none;transition:border-color .4s,box-shadow .4s;border-radius:var(--radius)}
+.cat-card:hover::before{border-color:rgba(201,151,58,.5);box-shadow:inset 0 0 40px rgba(201,151,58,.07)}
+
+/* ── Section headings divider ── */
+.section-label::after{content:'';display:block;width:32px;height:1.5px;background:linear-gradient(90deg,var(--gold),transparent);margin:.9rem auto 0;border-radius:2px}
+
+/* ── Trust items ── */
+.trust-item{transition:transform .4s!important}
+.trust-item:hover{transform:translateY(-5px)!important}
+.trust-item:hover svg{animation:pulseGlow .9s ease infinite,floatY 2s ease infinite}
+
+/* ── Testimonial cards ── */
+.testimonial-card{border-top:2px solid transparent!important;transition:transform .4s,box-shadow .4s,border-color .4s!important}
+.testimonial-card:hover{border-top-color:var(--gold)!important;transform:translateY(-6px)!important;box-shadow:0 20px 50px rgba(28,10,0,.1)!important}
+.testimonial-card:hover .stars{letter-spacing:5px!important}
+
+/* ── Footer links ── */
+.footer-col ul a{position:relative;padding-bottom:1px;transition:color .25s,padding-left .3s!important}
+.footer-col ul a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--gold);transition:width .3s}
+.footer-col ul a:hover::after{width:100%}
+.footer-col ul a:hover{color:var(--gold)!important;padding-left:4px!important}
+.social-links a{transition:all .3s cubic-bezier(.4,0,.2,1)!important}
+.social-links a:hover{transform:rotate(10deg) scale(1.12)!important;border-color:var(--gold)!important;background:rgba(201,151,58,.15)!important}
+
+/* ── Form inputs — gold focus glow ── */
+input:not([type=checkbox]):not([type=radio]),
+textarea, select{transition:border-color .25s,box-shadow .25s!important}
+input:not([type=checkbox]):not([type=radio]):focus,
+textarea:focus{border-color:var(--crimson)!important;box-shadow:0 0 0 3px rgba(139,26,26,.08),0 2px 12px rgba(139,26,26,.08)!important;outline:none!important}
+select:focus{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,151,58,.1)!important;outline:none!important}
+
+/* ── Hamburger nav links hover ── */
+.ham-nav a,.hamburger-nav a{transition:color .25s,padding-left .3s,background .25s!important}
+.ham-nav a:hover,.hamburger-nav a:hover{padding-left:1.8rem!important}
+
+/* ── Scroll to top button ── */
+#scrollTopBtn{position:fixed;bottom:2.2rem;right:2rem;width:42px;height:42px;background:var(--crimson);color:var(--ivory);border:none;border-radius:50%;cursor:pointer;font-size:16px;z-index:390;opacity:0;pointer-events:none;transition:opacity .4s,transform .3s;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(139,26,26,.3)}
+#scrollTopBtn.visible{opacity:1;pointer-events:all}
+#scrollTopBtn:hover{transform:scale(1.1) translateY(-2px)!important;background:var(--deep)!important}
+#scrollTopBtn::after{content:'';position:absolute;inset:0;border-radius:50%;animation:pulseGlow 2s ease infinite}
+
+/* ── Cursor gold dot (desktop) ── */
+#cursorDot{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:9999;opacity:0;transform:translate(-50%,-50%);transition:opacity .3s,width .2s,height .2s;mix-blend-mode:multiply}
+#cursorDot.active{opacity:.65}
+</style>
+
+<style>
+/* Order success page */
+.check-ring{animation:pulseGlow 1.5s ease 4!important}
+.order-id-card{transition:box-shadow .4s,border-color .4s!important}
+.order-id-card:hover{box-shadow:0 8px 32px rgba(28,10,0,.1)!important;border-color:var(--gold)!important}
+.copy-id-btn{position:relative;overflow:hidden;transition:all .3s!important}
+.copy-id-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);transform:translateX(-100%);transition:transform .45s}
+.copy-id-btn:hover::before{transform:translateX(100%)}
+.copy-id-btn:hover{transform:translateY(-1px)!important;box-shadow:0 4px 14px rgba(139,26,26,.22)!important}
+.tracking-bar{transition:box-shadow .4s!important}
+.tracking-bar:hover{box-shadow:0 8px 30px rgba(28,10,0,.08)!important}
+.track-dot.done{animation:pulseGlow .6s ease 2!important}
+.track-dot.current{animation:pulseGlow 1.2s ease infinite!important}
+.delivery-card{transition:box-shadow .4s!important}
+.delivery-card:hover{box-shadow:0 6px 24px rgba(28,10,0,.08)!important}
+.order-item-row{transition:background .25s!important}
+.order-item-row:hover{background:rgba(242,232,213,.4)!important}
+.success-title{background:linear-gradient(110deg,var(--crimson) 20%,#C0392B 42%,#E07060 55%,var(--crimson) 78%);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 5s linear infinite}
+.savings-banner{animation:borderGlow 2s ease infinite!important}
+</style>
+</head>
+<body>
+
+<!-- Floating petals -->
+<div class="petals" id="petals"></div>
+
+<div class="page-wrap">
+
+  <div class="success-header">
+    <div class="check-ring">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <p class="success-eyebrow">Thank You</p>
+    <h1 class="success-title">Order Placed!</h1>
+    <p class="success-subtitle">Your beautiful handcrafted piece is being prepared with care. You'll receive updates as your order progresses.</p>
+  </div>
+
+  <!-- ORDER ID -->
+  <div class="order-id-card">
+    <div>
+      <p class="order-id-label">Order ID</p>
+      <p class="order-id-value" id="displayOrderId">SRL-——</p>
+      <button class="copy-id-btn" onclick="copyOrderId()">Copy ID</button>
+    </div>
+    <div class="order-id-date">
+      <p>Order placed</p>
+      <strong id="displayDate">—</strong>
+    </div>
+  </div>
+
+  <!-- TRACKING -->
+  <div class="tracking-bar">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem"><p class="tracking-title" style="margin-bottom:0">Order Status</p><span id="liveStatusBadge" style="font-size:10px;letter-spacing:.1em;padding:4px 12px;border-radius:20px;background:rgba(139,26,26,.1);color:var(--crimson);text-transform:uppercase"></span></div>
+    <div class="tracking-steps" id="trackingSteps"></div>
+  </div>
+
+  <!-- DELIVERY INFO -->
+  <div class="delivery-card" id="deliveryCard"></div>
+
+  <!-- ORDER ITEMS -->
+  <div class="order-items" id="orderItemsWrap" style="display:none">
+    <div class="order-items-header">
+      <span>Items Ordered</span>
+      <span id="itemCount"></span>
+    </div>
+    <div id="orderItemsList"></div>
+    <div class="order-totals" id="orderTotals"></div>
+  </div>
+
+  <div class="savings-banner" id="savingsBanner" style="display:none"></div>
+
+  <div class="actions">
+    <a href="shop.html" class="btn-primary">Continue Shopping →</a>
+    <a href="index.html" class="btn-outline">← Back to Home</a>
+  </div>
+
+  <p class="note" id="trackNote">Save your Order ID <strong id="noteOrderId"></strong> to track your order on our homepage.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+// Spawn petals
+const petalsContainer = document.getElementById('petals');
+const petalChars = ['❀', '✿', '✾', '❁'];
+for (let i = 0; i < 20; i++) {
+  const p = document.createElement('div');
+  p.className = 'petal';
+  p.textContent = petalChars[i % petalChars.length];
+  p.style.setProperty('--l', Math.random() * 100 + 'vw');
+  p.style.setProperty('--s', (0.7 + Math.random() * 1.2) + 'rem');
+  p.style.setProperty('--d', (10 + Math.random() * 14) + 's');
+  p.style.setProperty('--delay', (-Math.random() * 14) + 's');
+  p.style.setProperty('--x', (-40 + Math.random() * 80) + 'px');
+  petalsContainer.appendChild(p);
+}
+
+// Load order
+const urlId = new URLSearchParams(window.location.search).get('id');
+const orders = getOrders();
+const order = urlId ? getOrderById(urlId) : orders[0];
+
+const steps = ['Order Placed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered'];
+
+function renderTrackingSteps(currentStep) {
+  const trackingSteps = document.getElementById('trackingSteps');
+  trackingSteps.innerHTML = steps.map((s, i) => `
+    <div class="tracking-step">
+      <div class="tracking-dot ${i < currentStep ? 'done' : i === currentStep ? 'active' : ''}">
+        ${i < currentStep ? '✓' : i + 1}
+      </div>
+      <span class="tracking-label ${i === currentStep ? 'active' : ''}">${s}</span>
+    </div>`).join('');
+}
+
+// First render from localStorage
+const localStep = order ? (order.currentStep || 0) : 0;
+renderTrackingSteps(localStep);
+
+// Real-time status listener using onSnapshot
+let _statusUnsubscribe = null;
+
+function startLiveStatusListener(orderId) {
+  const ready = initFirebase();
+  if (!ready || !db) {
+    // Firebase not ready yet, retry in 1.2s
+    setTimeout(() => startLiveStatusListener(orderId), 1200);
+    return;
+  }
+  try {
+    // Unsubscribe any previous listener
+    if (_statusUnsubscribe) { _statusUnsubscribe(); _statusUnsubscribe = null; }
+
+    _statusUnsubscribe = db.collection('orders')
+      .where('orderId', '==', orderId)
+      .limit(1)
+      .onSnapshot(snapshot => {
+        if (!snapshot.empty) {
+          const liveOrder = snapshot.docs[0].data();
+          const liveStep = liveOrder.currentStep ?? 0;
+          const liveStatus = liveOrder.status || steps[liveStep];
+          renderTrackingSteps(liveStep);
+          const badge = document.getElementById('liveStatusBadge');
+          if (badge) badge.textContent = liveStatus;
+          // Sync localStorage so back-navigation also shows correct step
+          try {
+            const localOrders = getOrders();
+            const lo = localOrders.find(o => o.orderId === orderId);
+            if (lo) { lo.currentStep = liveStep; lo.status = liveStatus; localStorage.setItem('SriLabel_orders_v1', JSON.stringify(localOrders)); }
+          } catch(_) {}
+        }
+      }, err => {
+        console.log('Firebase onSnapshot error:', err);
+      });
+  } catch(e) {
+    console.log('Firebase listener setup error:', e);
+  }
+}
+
+if (order && order.orderId) {
+  setTimeout(() => startLiveStatusListener(order.orderId), 1200);
+}
+
+if (order) {
+  // Order ID
+  document.getElementById('displayOrderId').textContent = order.orderId;
+  document.getElementById('displayDate').textContent = order.date + ' · ' + order.time;
+  document.getElementById('noteOrderId').textContent = order.orderId;
+
+  // Delivery info
+  const dc = document.getElementById('deliveryCard');
+  dc.innerHTML = `
+    <p class="delivery-card-title">Delivery & Shipping</p>
+    <div class="delivery-row">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <div><span>Expected delivery</span><br><strong>${order.expectedDelivery}</strong></div>
+    </div>
+    <div class="delivery-row">
+      <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div><span>Shipping to</span><br><strong>${order.address.name}, ${order.address.address}, ${order.address.city} - ${order.address.pincode}, ${order.address.state}</strong></div>
+    </div>
+    <div class="delivery-row">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <div><span>Payment</span><br><strong>${order.payment}</strong></div>
+    </div>`;
+
+  // Order items
+  if (order.items && order.items.length) {
+    document.getElementById('orderItemsWrap').style.display = 'block';
+    const count = order.items.reduce((s, i) => s + i.quantity, 0);
+    document.getElementById('itemCount').textContent = count + ' item' + (count !== 1 ? 's' : '');
+    document.getElementById('orderItemsList').innerHTML = order.items.map(item => `
+      <div class="order-item">
+        <img src="${item.image}" alt="${item.name}" onerror="this.src='https://via.placeholder.com/52x68/F2E8D5/8B1A1A'">
+        <div class="order-item-info">
+          <h4>${item.name}</h4>
+          <p>${item.tag}${item.color ? ' · ' + item.color : ''}${item.size ? ' · Size ' + item.size : ''}</p>
+          <p>Qty: ${item.quantity}</p>
+        </div>
+        <div class="order-item-price">₹${(item.price * item.quantity).toLocaleString()}</div>
+      </div>`).join('');
+
+    const savings = order.discount;
+    const shippingCost = (order.shipping != null) ? order.shipping : 100;
+    document.getElementById('orderTotals').innerHTML = `
+      <div class="order-total-row"><span>Subtotal</span><span>₹${order.subtotal.toLocaleString()}</span></div>
+      ${savings > 0 ? `<div class="order-total-row" style="color:var(--crimson)"><span>Discount</span><span>−₹${savings.toLocaleString()}</span></div>` : ''}
+      <div class="order-total-row"><span>Shipping</span><span>₹${shippingCost.toLocaleString()}</span></div>
+      <div class="order-total-row main"><span>Total Paid</span><span>₹${order.total.toLocaleString()}</span></div>`;
+
+    if (savings > 0) {
+      document.getElementById('savingsBanner').style.display = 'block';
+      document.getElementById('savingsBanner').innerHTML = `🎉 You saved <strong>₹${savings.toLocaleString()}</strong> on this order!`;
+    }
+  }
+} else {
+  // Fallback if no order found
+  const orderId = 'SRL-' + Math.floor(100000 + Math.random() * 900000);
+  document.getElementById('displayOrderId').textContent = orderId;
+  document.getElementById('noteOrderId').textContent = orderId;
+  const d = new Date(), d2 = new Date();
+  d.setDate(d.getDate() + 5); d2.setDate(d2.getDate() + 7);
+  const opts = { day: 'numeric', month: 'long', year: 'numeric' };
+  document.getElementById('displayDate').textContent = new Date().toLocaleDateString('en-IN', opts);
+  document.getElementById('deliveryCard').innerHTML = `
+    <p class="delivery-card-title">Expected Delivery</p>
+    <div class="delivery-row">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <strong>${d.toLocaleDateString('en-IN', opts)} – ${d2.toLocaleDateString('en-IN', opts)}</strong>
+    </div>`;
+}
+
+function copyOrderId() {
+  const id = document.getElementById('displayOrderId').textContent;
+  navigator.clipboard.writeText(id).then(() => {
+    showToast('Order ID copied! ✓');
+  }).catch(() => {
+    showToast('Order ID: ' + id);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+</script>
+
+<script>
+function toggleHam(){
+  document.getElementById('hamDrawer').classList.toggle('open');
+  document.getElementById('hamOverlay').classList.toggle('open');
+  document.querySelector('.hamburger').classList.toggle('active');
+}
+function doHamSearch(){
+  var q=document.getElementById('hamSearchInput').value.trim();
+  if(q) window.location.href='shop.html?search='+encodeURIComponent(q);
+}
+function toggleNavSearch(){
+  var bar=document.getElementById('navSearchBar');
+  bar.classList.toggle('open');
+  if(bar.classList.contains('open')) document.getElementById('navSearchInput').focus();
+}
+function doNavSearch(){
+  var q=document.getElementById('navSearchInput').value.trim();
+  if(q) window.location.href='shop.html?search='+encodeURIComponent(q);
+}
+document.addEventListener('click',function(e){
+  var bar=document.getElementById('navSearchBar');
+  var wrap=document.getElementById('navSearchWrap');
+  if(bar && bar.classList.contains('open') && !wrap.contains(e.target)) bar.classList.remove('open');
+});
+function sendHamFeedback(){
+  var txt=document.getElementById('hamFeedbackText').value.trim();
+  if(!txt){if(typeof showToast==='function')showToast('Please write your feedback first');return;}
+  if(typeof showToast==='function')showToast('Thank you for your feedback! ✦');
+  document.getElementById('hamFeedbackText').value='';
+}
+</script>
+
+<!-- ── PREMIUM EFFECTS JS ── -->
+<button id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+<div id="cursorDot"></div>
+<script>
+(function(){
+  /* Nav scroll shadow */
+  var nav=document.querySelector('nav');
+  var btn=document.getElementById('scrollTopBtn');
+  window.addEventListener('scroll',function(){
+    if(nav)nav.classList.toggle('scrolled',window.scrollY>10);
+    if(btn)btn.classList.toggle('visible',window.scrollY>380);
+  },{passive:true});
+
+  /* Cursor dot — desktop only */
+  var dot=document.getElementById('cursorDot');
+  if(dot && window.matchMedia('(pointer:fine)').matches){
+    var mx=0,my=0,cx=0,cy=0;
+    document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;dot.classList.add('active');});
+    document.addEventListener('mouseleave',function(){dot.classList.remove('active');});
+    (function loop(){
+      cx+=(mx-cx)*.13; cy+=(my-cy)*.13;
+      dot.style.left=cx+'px'; dot.style.top=cy+'px';
+      requestAnimationFrame(loop);
+    })();
+    document.querySelectorAll('a,button,.product-card,.cat-card,.testimonial-card,.value-card,.info-item,.cart-item').forEach(function(el){
+      el.addEventListener('mouseenter',function(){dot.style.width='20px';dot.style.height='20px';dot.style.opacity='.22';});
+      el.addEventListener('mouseleave',function(){dot.style.width='8px';dot.style.height='8px';dot.style.opacity='.65';});
+    });
+  }
+
+  /* Ripple on buttons */
+  document.querySelectorAll('.btn-primary,.btn-outline,.track-btn').forEach(function(b){
+    b.addEventListener('click',function(e){
+      var r=document.createElement('span');
+      r.style.cssText='position:absolute;border-radius:50%;background:rgba(255,255,255,.3);width:6px;height:6px;top:'+(e.offsetY-3)+'px;left:'+(e.offsetX-3)+'px;pointer-events:none;animation:ripple .55s ease-out forwards';
+      this.appendChild(r);setTimeout(function(){r.remove();},600);
+    });
+  });
+
+  /* Scroll-reveal fade-up */
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(e,i){
+        if(e.isIntersecting){
+          var el=e.target;
+          setTimeout(function(){el.style.opacity='1';el.style.transform='translateY(0)';},i*70);
+          obs.unobserve(el);
+        }
+      });
+    },{threshold:.12});
+    document.querySelectorAll('.section-label,.value-card,.info-item,.trust-item,.testimonial-card,.about-content,.contact-form,.order-track-header,.page-header,.shop-hero,.success-header').forEach(function(el){
+      el.style.opacity='0';el.style.transform='translateY(18px)';
+      el.style.transition='opacity .7s ease,transform .7s ease';
+      obs.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

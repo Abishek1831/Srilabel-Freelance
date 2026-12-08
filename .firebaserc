@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "srilabel-eea4d"
+  },
+  "targets": {
+    "srilabel-eea4d": {
+      "hosting": {
+        "main": [
+          "srilabel-eea4d"
+        ],
+        "admin": [
+          "admin-srilabel"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

@@ -1,0 +1,27 @@
+# Firebase local state and logs
+.firebase/
+firebase-debug.log*
+firebase-debug.*.log
+.runtimeconfig.json
+
+# Dependencies and build output
+node_modules/
+
+# Environment files
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Local archives and scratch files
+*.zip
+*.bak
+*.log

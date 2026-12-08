@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — SriLabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--crimson:#8B1A1A;--gold:#C9973A;--deep:#1C0A00;--ivory:#FAF5ED;--warm:#F2E8D5;--muted:#8A7968;--border:rgba(139,26,26,0.18);--radius:2px}
+*,::before,::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ivory);color:var(--deep);font-family:'Jost',sans-serif;font-weight:300;letter-spacing:.02em}
+a{text-decoration:none;color:inherit}
+nav{background:var(--ivory);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 5vw;height:68px;position:sticky;top:0;z-index:100}
+.nav-logo a{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400}
+.nav-secure{display:flex;align-items:center;gap:.5rem;font-size:11px;color:var(--muted);letter-spacing:.1em}
+.nav-secure svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5}
+
+.checkout-progress{background:var(--warm);padding:1.25rem 5vw;border-bottom:1px solid var(--border)}
+.progress-steps{display:flex;align-items:center;max-width:600px;margin:0 auto}
+.pstep{flex:1;text-align:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);position:relative}
+.pstep.active{color:var(--crimson);font-weight:400}
+.pstep.done{color:var(--gold)}
+.pstep-num{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin:0 auto .4rem;font-size:12px;background:var(--ivory)}
+.pstep.active .pstep-num{border-color:var(--crimson);color:var(--crimson)}
+.pstep.done .pstep-num{border-color:var(--gold);background:var(--gold);color:var(--ivory)}
+
+.co-wrap{display:grid;grid-template-columns:1fr 400px;gap:2.5rem;padding:2.5rem 5vw 5rem;max-width:1400px;margin:0 auto;align-items:start}
+
+.co-form h2{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:300;margin-bottom:2rem}
+.form-section{margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.form-section h3{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:1.25rem;font-weight:400}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.form-group label .req{color:var(--crimson)}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:13px;background:var(--ivory);transition:border-color .2s;border-radius:var(--radius);-webkit-appearance:none;appearance:none}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--crimson)}
+.form-group input.error{border-color:var(--crimson);background:rgba(139,26,26,.03)}
+.form-group input.valid{border-color:#2E7D32}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+
+.payment-options{display:flex;flex-direction:column;gap:.75rem}
+.payment-option{border:1px solid var(--border);padding:1rem 1.25rem;cursor:pointer;display:flex;align-items:center;gap:1rem;transition:all .2s;border-radius:var(--radius)}
+.payment-option:hover{border-color:rgba(139,26,26,.4);background:rgba(250,245,237,.6)}
+.payment-option.selected{border-color:var(--crimson);background:rgba(139,26,26,.04)}
+.payment-option input[type="radio"]{accent-color:var(--crimson);flex-shrink:0}
+.po-info strong{display:block;font-size:13px;font-weight:400;margin-bottom:.15rem}
+.po-info span{font-size:11px;color:var(--muted)}
+.po-icon{font-size:1.3rem;flex-shrink:0;width:32px;text-align:center}
+
+.co-summary{background:var(--warm);padding:2rem;border-radius:var(--radius);position:sticky;top:90px}
+.co-summary h3{font-family:'Cormorant Garamond',serif;font-size:1.35rem;font-weight:400;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.sum-items{max-height:280px;overflow-y:auto;margin-bottom:1.25rem}
+.sum-items::-webkit-scrollbar{width:3px}
+.sum-items::-webkit-scrollbar-thumb{background:var(--border)}
+.sum-item{display:flex;gap:.875rem;padding:.75rem 0;border-bottom:1px solid var(--border)}
+.sum-item img{width:56px;height:74px;object-fit:cover;border-radius:var(--radius);flex-shrink:0}
+.sum-item-info h4{font-family:'Cormorant Garamond',serif;font-size:.95rem;font-weight:400;margin-bottom:.2rem}
+.sum-item-info p{font-size:11px;color:var(--muted);line-height:1.4}
+.sum-item-price{margin-left:auto;font-size:13px;font-weight:400;flex-shrink:0}
+.sum-row{display:flex;justify-content:space-between;margin-bottom:.65rem;font-size:13px}
+.sum-row.discount{color:var(--crimson)}
+.sum-row.total{margin-top:1rem;padding-top:.875rem;border-top:1px solid var(--border);font-size:1.05rem;font-weight:400}
+.place-order-btn{display:block;width:100%;background:var(--crimson);color:var(--ivory);border:none;padding:16px;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:1.5rem;cursor:pointer;transition:background .3s;border-radius:var(--radius)}
+.place-order-btn:hover{background:var(--deep)}
+.place-order-btn:disabled{background:var(--muted);cursor:not-allowed}
+.secure-badges{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem}
+.secure-badge{display:flex;align-items:center;gap:.5rem;font-size:11px;color:var(--muted)}
+.secure-badge svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.5;flex-shrink:0}
+
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--deep);color:var(--ivory);padding:12px 24px;font-size:12px;z-index:300;opacity:0;transition:all .4s ease;white-space:nowrap;border-radius:var(--radius)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:900px){.co-wrap{grid-template-columns:1fr}.co-summary{position:static}.form-row{grid-template-columns:1fr}}
+</style>
+
+<!-- ── PREMIUM EFFECTS ── -->
+<style>
+@keyframes goldShimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(201,151,58,0)}50%{box-shadow:0 0 18px 4px rgba(201,151,58,.18)}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ripple{0%{transform:scale(0);opacity:.5}100%{transform:scale(4);opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes borderGlow{0%,100%{border-color:rgba(139,26,26,.18)}50%{border-color:rgba(201,151,58,.45)}}
+
+/* ── NAV glass + scroll shadow ── */
+nav{background:rgba(250,245,237,.84)!important;backdrop-filter:blur(24px) saturate(1.5)!important;transition:box-shadow .4s,background .4s!important}
+nav.scrolled{box-shadow:0 4px 32px rgba(28,10,0,.08)!important}
+.nav-links a{transition:color .3s,letter-spacing .3s!important}
+.nav-links a:hover{letter-spacing:.25em!important}
+.nav-links a::after{height:1.5px!important;background:linear-gradient(90deg,transparent,var(--crimson),transparent)!important;transition:width .4s cubic-bezier(.4,0,.2,1)!important}
+.nav-links .track-link{transition:background .3s,color .3s,box-shadow .3s,transform .2s!important;position:relative;overflow:hidden}
+.nav-links .track-link::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s}
+.nav-links .track-link:hover::before{transform:translateX(100%)}
+.nav-links .track-link:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(139,26,26,.22)!important}
+.hamburger span{transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.hamburger:hover span{background:var(--crimson)!important}
+
+/* ── Shimmer headings ── */
+.eyebrow,.hero-eyebrow,.page-eyebrow,.success-eyebrow{background:linear-gradient(90deg,var(--gold),#E8B84B,var(--gold));background-size:250% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 4s linear infinite;display:inline-block}
+h1 em,h2 em,.hero-title em,.success-title em{background:linear-gradient(110deg,var(--crimson) 20%,#C0392B 42%,#E07060 55%,var(--crimson) 78%);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 5s linear infinite}
+
+/* ── Buttons — ripple + lift + shine sweep ── */
+.btn-primary,.btn-outline,.track-btn,.ham-cart-cta,.hamburger-cart-cta{position:relative;overflow:hidden;transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.btn-primary::before,.btn-outline::before,.track-btn::before,.ham-cart-cta::before,.hamburger-cart-cta::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s;pointer-events:none}
+.btn-primary:hover::before,.btn-outline:hover::before,.track-btn:hover::before,.ham-cart-cta:hover::before,.hamburger-cart-cta:hover::before{transform:translateX(100%)}
+.btn-primary:hover{transform:translateY(-2px)!important;box-shadow:0 8px 24px rgba(139,26,26,.3)!important}
+.btn-outline:hover{transform:translateY(-2px)!important;box-shadow:0 8px 22px rgba(139,26,26,.18)!important}
+
+/* ── Product cards ── */
+.product-card{transition:transform .4s cubic-bezier(.4,0,.2,1),box-shadow .4s!important}
+.product-card:hover{transform:translateY(-6px)!important;box-shadow:0 16px 48px rgba(28,10,0,.12)!important}
+.product-card:hover .product-thumb{box-shadow:0 0 0 1.5px var(--gold)!important}
+.quick-add-btn{transition:background .25s,letter-spacing .25s!important}
+.quick-add-btn:hover{letter-spacing:.2em!important}
+.color-dot{transition:transform .2s,box-shadow .2s;cursor:pointer}
+.color-dot:hover{transform:scale(1.5)!important;box-shadow:0 0 0 2px var(--ivory),0 0 0 3.5px rgba(139,26,26,.35)!important}
+
+/* ── Category cards ── */
+.cat-card::before{content:'';position:absolute;inset:0;border:1.5px solid rgba(201,151,58,0);z-index:5;pointer-events:none;transition:border-color .4s,box-shadow .4s;border-radius:var(--radius)}
+.cat-card:hover::before{border-color:rgba(201,151,58,.5);box-shadow:inset 0 0 40px rgba(201,151,58,.07)}
+
+/* ── Section headings divider ── */
+.section-label::after{content:'';display:block;width:32px;height:1.5px;background:linear-gradient(90deg,var(--gold),transparent);margin:.9rem auto 0;border-radius:2px}
+
+/* ── Trust items ── */
+.trust-item{transition:transform .4s!important}
+.trust-item:hover{transform:translateY(-5px)!important}
+.trust-item:hover svg{animation:pulseGlow .9s ease infinite,floatY 2s ease infinite}
+
+/* ── Testimonial cards ── */
+.testimonial-card{border-top:2px solid transparent!important;transition:transform .4s,box-shadow .4s,border-color .4s!important}
+.testimonial-card:hover{border-top-color:var(--gold)!important;transform:translateY(-6px)!important;box-shadow:0 20px 50px rgba(28,10,0,.1)!important}
+.testimonial-card:hover .stars{letter-spacing:5px!important}
+
+/* ── Footer links ── */
+.footer-col ul a{position:relative;padding-bottom:1px;transition:color .25s,padding-left .3s!important}
+.footer-col ul a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--gold);transition:width .3s}
+.footer-col ul a:hover::after{width:100%}
+.footer-col ul a:hover{color:var(--gold)!important;padding-left:4px!important}
+.social-links a{transition:all .3s cubic-bezier(.4,0,.2,1)!important}
+.social-links a:hover{transform:rotate(10deg) scale(1.12)!important;border-color:var(--gold)!important;background:rgba(201,151,58,.15)!important}
+
+/* ── Form inputs — gold focus glow ── */
+input:not([type=checkbox]):not([type=radio]),
+textarea, select{transition:border-color .25s,box-shadow .25s!important}
+input:not([type=checkbox]):not([type=radio]):focus,
+textarea:focus{border-color:var(--crimson)!important;box-shadow:0 0 0 3px rgba(139,26,26,.08),0 2px 12px rgba(139,26,26,.08)!important;outline:none!important}
+select:focus{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,151,58,.1)!important;outline:none!important}
+
+/* ── Hamburger nav links hover ── */
+.ham-nav a,.hamburger-nav a{transition:color .25s,padding-left .3s,background .25s!important}
+.ham-nav a:hover,.hamburger-nav a:hover{padding-left:1.8rem!important}
+
+/* ── Scroll to top button ── */
+#scrollTopBtn{position:fixed;bottom:2.2rem;right:2rem;width:42px;height:42px;background:var(--crimson);color:var(--ivory);border:none;border-radius:50%;cursor:pointer;font-size:16px;z-index:390;opacity:0;pointer-events:none;transition:opacity .4s,transform .3s;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(139,26,26,.3)}
+#scrollTopBtn.visible{opacity:1;pointer-events:all}
+#scrollTopBtn:hover{transform:scale(1.1) translateY(-2px)!important;background:var(--deep)!important}
+#scrollTopBtn::after{content:'';position:absolute;inset:0;border-radius:50%;animation:pulseGlow 2s ease infinite}
+
+/* ── Cursor gold dot (desktop) ── */
+#cursorDot{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:9999;opacity:0;transform:translate(-50%,-50%);transition:opacity .3s,width .2s,height .2s;mix-blend-mode:multiply}
+#cursorDot.active{opacity:.65}
+</style>
+
+<style>
+/* Checkout page */
+.pstep.done .pstep-num{background:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,151,58,.18)!important}
+.pstep.active .pstep-num{box-shadow:0 0 0 4px rgba(139,26,26,.15),0 0 12px rgba(139,26,26,.2)!important;animation:pulseGlow .8s ease 3}
+.form-group{transition:transform .2s!important}
+.form-group:focus-within{transform:translateX(2px)!important}
+.form-section{transition:box-shadow .35s,border-color .35s!important;border-radius:2px}
+.form-section:focus-within{box-shadow:0 4px 24px rgba(28,10,0,.06)!important}
+label{transition:color .25s!important}
+.form-group:focus-within label{color:var(--crimson)!important}
+.checkout-submit{position:relative;overflow:hidden;transition:all .35s cubic-bezier(.4,0,.2,1)!important}
+.checkout-submit::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-100%);transition:transform .5s}
+.checkout-submit:hover::before{transform:translateX(100%)}
+.checkout-submit:hover{transform:translateY(-2px)!important;box-shadow:0 8px 26px rgba(139,26,26,.32)!important}
+.co-summary{transition:box-shadow .4s!important}
+.co-summary:hover{box-shadow:0 8px 32px rgba(28,10,0,.08)!important}
+.payment-option{transition:border-color .25s,background .25s,transform .2s,box-shadow .25s!important}
+.payment-option:hover{border-color:var(--crimson)!important;transform:translateX(3px)!important}
+.payment-option.selected,.payment-option:has(input:checked){border-color:var(--crimson)!important;box-shadow:0 0 0 2px rgba(139,26,26,.1)!important}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo"><a href="index.html"><img src="img/png.svg" alt="SriLabel" style="height:85px;width:auto;object-fit:contain" onerror="this.outerHTML='<span style=&quot;font-family:Cormorant Garamond,serif;font-size:1.55rem&quot;>SRILABEL</span>'"></a></div>
+  <div class="nav-secure"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Secure Checkout</div>
+</nav>
+
+<div class="checkout-progress">
+  <div class="progress-steps">
+    <div class="pstep done"><div class="pstep-num">✓</div>Cart</div>
+    <div class="pstep active"><div class="pstep-num">2</div>Details</div>
+    <div class="pstep"><div class="pstep-num">3</div>Payment</div>
+    <div class="pstep"><div class="pstep-num">4</div>Confirm</div>
+  </div>
+</div>
+
+<div class="co-wrap">
+  <div class="co-form">
+    <h2>Your Details</h2>
+
+    <div class="form-section">
+      <h3>Contact Information</h3>
+      <div class="form-group">
+        <label>Email Address <span class="req">*</span></label>
+        <input type="email" id="co-email" placeholder="your@email.com" oninput="validateField(this,'email')">
+      </div>
+      <div class="form-group">
+        <label>Phone Number <span class="req">*</span></label>
+        <input type="tel" id="co-phone" placeholder="10-digit mobile number" maxlength="10" oninput="validateField(this,'phone')">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Shipping Address</h3>
+      <div class="form-group">
+        <label>Full Name <span class="req">*</span></label>
+        <input type="text" id="co-name" placeholder="Your full name" oninput="validateField(this,'required')">
+      </div>
+      <div class="form-group">
+        <label>Address Line 1 <span class="req">*</span></label>
+        <input type="text" id="co-address" placeholder="House No, Street, Area" oninput="validateField(this,'required')">
+      </div>
+      <div class="form-group">
+        <label>Address Line 2 <span style="color:var(--muted);font-size:10px">(optional)</span></label>
+        <input type="text" id="co-address2" placeholder="Landmark, Building">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>City <span class="req">*</span></label>
+          <input type="text" id="co-city" placeholder="Chennai" oninput="validateField(this,'required')">
+        </div>
+        <div class="form-group">
+          <label>Pincode <span class="req">*</span></label>
+          <input type="text" id="co-pincode" placeholder="600119" maxlength="6" oninput="validateField(this,'pincode')">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>State <span class="req">*</span></label>
+        <select id="co-state">
+          <option value="">Select state</option>
+          <option value="Tamil Nadu" selected>Tamil Nadu</option>
+          <option value="Andhra Pradesh">Andhra Pradesh</option>
+          <option value="Karnataka">Karnataka</option>
+          <option value="Kerala">Kerala</option>
+          <option value="Maharashtra">Maharashtra</option>
+          <option value="Delhi">Delhi</option>
+          <option value="West Bengal">West Bengal</option>
+          <option value="Gujarat">Gujarat</option>
+          <option value="Rajasthan">Rajasthan</option>
+          <option value="Uttar Pradesh">Uttar Pradesh</option>
+          <option value="Punjab">Punjab</option>
+          <option value="Haryana">Haryana</option>
+          <option value="Telangana">Telangana</option>
+          <option value="Madhya Pradesh">Madhya Pradesh</option>
+          <option value="Odisha">Odisha</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Payment Method</h3>
+      <div class="payment-options" id="paymentOptions">
+        <label class="payment-option" onclick="selectPayment(this,'UPI')">
+          <input type="radio" name="payment" value="upi">
+          <span class="po-icon">📱</span>
+          <div class="po-info"><strong>UPI / QR Code</strong><span>Google Pay, PhonePe, Paytm, BHIM · Instant payment</span></div>
+        </label>
+        <label class="payment-option" onclick="selectPayment(this,'Card')">
+          <input type="radio" name="payment" value="card">
+          <span class="po-icon">💳</span>
+          <div class="po-info"><strong>Credit / Debit Card</strong><span>Visa, Mastercard, Rupay · 3D Secure</span></div>
+        </label>
+        <label class="payment-option" onclick="selectPayment(this,'Net Banking')">
+          <input type="radio" name="payment" value="netbanking">
+          <span class="po-icon">🏦</span>
+          <div class="po-info"><strong>Net Banking</strong><span>All major Indian banks · Secured by Razorpay</span></div>
+        </label>
+        
+      </div>
+    </div>
+  </div>
+
+  <aside class="co-summary">
+    <h3>Order Summary</h3>
+    <div class="sum-items" id="coSumItems"></div>
+    <div class="sum-row"><span>Subtotal</span><span id="coSubtotal">₹0</span></div>
+    <div class="sum-row discount"><span>Discount</span><span id="coDiscount">−₹0</span></div>
+    <div class="sum-row"><span>Shipping</span><span id="coShipping">₹0</span></div>
+    <div class="sum-row total"><span>Total</span><span id="coTotal">₹0</span></div>
+    <button class="place-order-btn" onclick="doCheckout()">Place Order →</button>
+    <div class="secure-badges">
+      <div class="secure-badge"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>SSL 256-bit encryption</div>
+      <div class="secure-badge"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Payments secured by Razorpay</div>
+      <div class="secure-badge"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>Quality Checked</div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  (function(){
+    emailjs.init({ publicKey: "Xy6Xl9gQVhWa2uSiy" });
+  })();
+</script>
+<script src="app.js"></script>
+<script>
+let selectedPaymentMethod = '';
+
+// ── BUY NOW mode: if ?buynow=1, use sessionStorage items instead of cart ──
+const isBuyNow = new URLSearchParams(window.location.search).get('buynow') === '1';
+const buyNowItems = (() => {
+  try { return JSON.parse(sessionStorage.getItem('SriLabel_buyNow')) || null; } catch { return null; }
+})();
+
+// Override cart read functions for Buy Now mode
+function getEffectiveCart() {
+  if (isBuyNow && buyNowItems && buyNowItems.length) return buyNowItems;
+  return getCart();
+}
+function getEffectiveTotal() {
+  return getEffectiveCart().reduce((s, i) => s + i.price * i.quantity, 0);
+}
+function getEffectiveOriginalTotal() {
+  return getEffectiveCart().reduce((s, i) => s + (i.originalPrice || i.price || 0) * i.quantity, 0);
+}
+function getEffectiveShipping() {
+  return getEffectiveCart().length > 0 ? (window.SHIPPING_COST || 100) : 0;
+}
+function getEffectiveGrandTotal() {
+  return getEffectiveTotal() + getEffectiveShipping();
+}
+
+// Populate order summary
+(function() {
+  const cart = getEffectiveCart();
+  console.log('Checkout cart:', cart);
+  const subtotal = getEffectiveOriginalTotal();
+  const discount = subtotal - getEffectiveTotal();
+  const shipping = getEffectiveShipping();
+  const total = getEffectiveGrandTotal();
+  console.log('Checkout totals:', { subtotal, discount, shipping, total });
+
+  document.getElementById('coSubtotal').textContent = '₹' + subtotal.toLocaleString();
+  document.getElementById('coDiscount').textContent = '−₹' + discount.toLocaleString();
+  document.getElementById('coShipping').textContent = '₹' + shipping.toLocaleString();
+  document.getElementById('coTotal').textContent = '₹' + total.toLocaleString();
+
+  document.getElementById('coSumItems').innerHTML = cart.length === 0
+    ? '<p style="color:var(--muted);font-size:13px;text-align:center;padding:1rem">Your cart is empty. <a href="shop.html" style="color:var(--crimson)">Shop now →</a></p>'
+    : cart.map(item => {
+      const itemPrice = item.price || 0;
+      return `
+      <div class="sum-item">
+        <img src="${item.image || 'https://via.placeholder.com/56x74/F2E8D5/8B1A1A?text=Product'}" alt="${item.name}">
+        <div class="sum-item-info">
+          <h4>${item.name}</h4>
+          <p>${item.tag || ''}${item.size ? ' · ' + item.size : ''}${item.color ? ' · ' + item.color : ''}</p>
+          <p>Qty: ${item.quantity}</p>
+        </div>
+        <span class="sum-item-price">₹${(itemPrice * item.quantity).toLocaleString()}</span>
+      </div>`;
+    }).join('');
+})();
+
+function selectPayment(el, val) {
+  document.querySelectorAll('.payment-option').forEach(x => x.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPaymentMethod = val;
+  window.selectedPaymentMethod = val;
+}
+
+function validateField(el, type) {
+  const val = el.value.trim();
+  let ok = false;
+  if (type === 'required') ok = val.length > 0;
+  else if (type === 'email') ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+  else if (type === 'phone') ok = /^\d{10}$/.test(val);
+  else if (type === 'pincode') ok = /^\d{6}$/.test(val);
+  el.classList.toggle('valid', ok && val.length > 0);
+  el.classList.toggle('error', !ok && val.length > 0);
+  return ok;
+}
+
+function doCheckout() {
+  const requiredFields = [
+    {id:'co-email', type:'email'},
+    {id:'co-phone', type:'phone'},
+    {id:'co-name', type:'required'},
+    {id:'co-address', type:'required'},
+    {id:'co-city', type:'required'},
+    {id:'co-pincode', type:'pincode'},
+  ];
+
+  for (const f of requiredFields) {
+    const el = document.getElementById(f.id);
+    if (!validateField(el, f.type)) {
+      el.focus();
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Please fill all required fields correctly');
+      return;
+    }
+  }
+
+  if (!selectedPaymentMethod) {
+    showToast('Please select a payment method');
+    document.getElementById('paymentOptions').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  if (getEffectiveCart().length === 0) {
+    showToast('Your cart is empty!');
+    return;
+  }
+
+  const formData = {
+    payment: selectedPaymentMethod,
+    email: document.getElementById('co-email').value.trim(),
+    phone: document.getElementById('co-phone').value.trim(),
+    name: document.getElementById('co-name').value.trim(),
+    address: document.getElementById('co-address').value.trim(),
+    address2: (document.getElementById('co-address2').value || '').trim(),
+    city: document.getElementById('co-city').value.trim(),
+    pincode: document.getElementById('co-pincode').value.trim(),
+    state: document.getElementById('co-state').value,
+    _buyNowItems: isBuyNow ? buyNowItems : null  // pass buy now items to placeOrder
+  };
+
+  // ── Cash on Delivery: no payment gateway needed ──
+  if (selectedPaymentMethod === 'Cash on Delivery') {
+    const btn = document.querySelector('.place-order-btn');
+    btn.textContent = 'Placing Order…';
+    btn.disabled = true;
+    placeFinalOrder(formData).then(order => {
+      if (isBuyNow) sessionStorage.removeItem('SriLabel_buyNow');
+      window.location.href = 'order-success.html' + (order ? '?id=' + encodeURIComponent(order.orderId) : '');
+    });
+    return;
+  }
+
+  // ── Online Payment: open Razorpay ──
+  const totalAmount = getEffectiveGrandTotal(); // in ₹ (includes ₹100 shipping)
+  const amountInPaise = totalAmount * 100; // Razorpay needs paise
+
+  const rzpMethodMap = {
+    'UPI': 'upi',
+    'Card': 'card',
+    'Net Banking': 'netbanking'
+  };
+
+  const options = {
+    key: 'rzp_live_Si9VKbcfVrLtmD',
+    amount: amountInPaise,
+    currency: 'INR',
+    payment_capture: 1,
+    name: 'SriLabel',
+    description: 'Premium Women\'s Wear',
+    // image removed — local path causes CORS block with Razorpay
+    prefill: {
+      name: formData.name,
+      email: formData.email,
+      contact: '+91' + formData.phone
+    },
+    notes: {
+      address: formData.address + ', ' + formData.city + ' - ' + formData.pincode
+    },
+    theme: {
+      color: '#8B1A1A'
+    },
+    config: {
+      display: {
+        preferences: {
+          show_default_blocks: true
+        },
+        sequence: selectedPaymentMethod === 'UPI' ? ['block.upi'] :
+                  selectedPaymentMethod === 'Card' ? ['block.card'] :
+                  selectedPaymentMethod === 'Net Banking' ? ['block.netbanking'] : undefined,
+        hide: []
+      }
+    },
+    // ── Payment SUCCESS ──
+    handler: function(response) {
+      formData.razorpay_payment_id = response.razorpay_payment_id;
+      formData.payment = selectedPaymentMethod + ' (Paid \u00b7 ' + response.razorpay_payment_id + ')';
+
+      // Show processing overlay
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(250,245,237,0.95);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Jost,sans-serif';
+      overlay.innerHTML = '<div style="font-size:2.5rem;margin-bottom:1rem;color:#C9973A">✦</div><p style="font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#8B1A1A">Confirming your order\u2026</p>';
+      document.body.appendChild(overlay);
+
+      placeFinalOrder(formData).then(function(order) {
+        if (isBuyNow) sessionStorage.removeItem('SriLabel_buyNow');
+        window.location.href = 'order-success.html' + (order ? '?id=' + encodeURIComponent(order.orderId) : '');
+      }).catch(function() {
+        window.location.href = 'order-success.html';
+      });
+    },
+    modal: {
+      // ── Payment CANCELLED / CLOSED ──
+      ondismiss: function() {
+        showToast('Payment cancelled. Please try again.');
+        const btn = document.querySelector('.place-order-btn');
+        if (btn) { btn.textContent = 'Place Order →'; btn.disabled = false; }
+      }
+    }
+  };
+
+  // Disable button while Razorpay is open
+  const btn = document.querySelector('.place-order-btn');
+  btn.textContent = 'Opening Payment…';
+  btn.disabled = true;
+
+  const rzp = new Razorpay(options);
+
+  // ── Payment FAILED ──
+  rzp.on('payment.failed', function(response) {
+    showToast('Payment failed: ' + (response.error.description || 'Try again'));
+    btn.textContent = 'Place Order →';
+    btn.disabled = false;
+  });
+
+  rzp.open();
+  // Re-enable button in case modal opens (ondismiss handles cancel)
+  btn.textContent = 'Place Order →';
+  btn.disabled = false;
+}
+
+// placeFinalOrder: wraps placeOrder but supports Buy Now mode (uses buyNow items instead of cart)
+async function placeFinalOrder(formData) {
+  if (isBuyNow && buyNowItems && buyNowItems.length) {
+    // Temporarily override localStorage cart with buy now items
+    const realCart = localStorage.getItem('SriLabel_cart_v2');
+    localStorage.setItem('SriLabel_cart_v2', JSON.stringify(buyNowItems));
+    const order = await placeOrder(formData);
+    // Restore real cart (placeOrder clears cart, so only restore if it existed)
+    if (realCart) localStorage.setItem('SriLabel_cart_v2', realCart);
+    return order;
+  }
+  return placeOrder(formData);
+}
+</script>
+
+<!-- ── PREMIUM EFFECTS JS ── -->
+<button id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+<div id="cursorDot"></div>
+<script>
+(function(){
+  /* Nav scroll shadow */
+  var nav=document.querySelector('nav');
+  var btn=document.getElementById('scrollTopBtn');
+  window.addEventListener('scroll',function(){
+    if(nav)nav.classList.toggle('scrolled',window.scrollY>10);
+    if(btn)btn.classList.toggle('visible',window.scrollY>380);
+  },{passive:true});
+
+  /* Cursor dot — desktop only */
+  var dot=document.getElementById('cursorDot');
+  if(dot && window.matchMedia('(pointer:fine)').matches){
+    var mx=0,my=0,cx=0,cy=0;
+    document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;dot.classList.add('active');});
+    document.addEventListener('mouseleave',function(){dot.classList.remove('active');});
+    (function loop(){
+      cx+=(mx-cx)*.13; cy+=(my-cy)*.13;
+      dot.style.left=cx+'px'; dot.style.top=cy+'px';
+      requestAnimationFrame(loop);
+    })();
+    document.querySelectorAll('a,button,.product-card,.cat-card,.testimonial-card,.value-card,.info-item,.cart-item').forEach(function(el){
+      el.addEventListener('mouseenter',function(){dot.style.width='20px';dot.style.height='20px';dot.style.opacity='.22';});
+      el.addEventListener('mouseleave',function(){dot.style.width='8px';dot.style.height='8px';dot.style.opacity='.65';});
+    });
+  }
+
+  /* Ripple on buttons */
+  document.querySelectorAll('.btn-primary,.btn-outline,.track-btn').forEach(function(b){
+    b.addEventListener('click',function(e){
+      var r=document.createElement('span');
+      r.style.cssText='position:absolute;border-radius:50%;background:rgba(255,255,255,.3);width:6px;height:6px;top:'+(e.offsetY-3)+'px;left:'+(e.offsetX-3)+'px;pointer-events:none;animation:ripple .55s ease-out forwards';
+      this.appendChild(r);setTimeout(function(){r.remove();},600);
+    });
+  });
+
+  /* Scroll-reveal fade-up */
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(e,i){
+        if(e.isIntersecting){
+          var el=e.target;
+          setTimeout(function(){el.style.opacity='1';el.style.transform='translateY(0)';},i*70);
+          obs.unobserve(el);
+        }
+      });
+    },{threshold:.12});
+    document.querySelectorAll('.section-label,.value-card,.info-item,.trust-item,.testimonial-card,.about-content,.contact-form,.order-track-header,.page-header,.shop-hero,.success-header').forEach(function(el){
+      el.style.opacity='0';el.style.transform='translateY(18px)';
+      el.style.transition='opacity .7s ease,transform .7s ease';
+      obs.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

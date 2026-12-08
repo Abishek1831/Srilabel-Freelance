@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — SriLabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<!-- Firebase Storage removed — images now served via Cloudinary -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<style>
+:root{--crimson:#8B1A1A;--gold:#C9973A;--deep:#1C0A00;--ivory:#FAF5ED;--warm:#F2E8D5;--muted:#8A7968;--border:rgba(139,26,26,0.18);--radius:2px}
+*,::before,::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--warm);color:var(--deep);font-family:'Jost',sans-serif;font-weight:300;letter-spacing:.02em}
+a{text-decoration:none;color:inherit}
+img{max-width:100%;display:block}
+
+.admin-header{background:var(--deep);color:var(--ivory);padding:.875rem 4vw;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.admin-header h1{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300;white-space:nowrap}
+.admin-header-actions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.admin-header .logout-btn{background:none;border:1px solid rgba(250,245,237,.3);color:var(--ivory);padding:6px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;white-space:nowrap}
+.admin-header .logout-btn:hover{background:var(--crimson);border-color:var(--crimson)}
+@media(max-width:480px){.admin-header h1{font-size:1.1rem}.admin-header .logout-btn{padding:5px 9px;font-size:9px}}
+
+.admin-nav{display:flex;gap:0;background:var(--ivory);border-bottom:1px solid var(--border)}
+.admin-nav button{flex:1;background:none;border:none;padding:1rem;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;color:var(--muted);transition:all .2s;position:relative}
+.admin-nav button::after{content:'';position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--crimson);transform:scaleX(0);transition:transform .3s}
+.admin-nav button.active{color:var(--deep);font-weight:400}
+.admin-nav button.active::after{transform:scaleX(1)}
+.admin-nav button:hover{color:var(--deep)}
+
+.admin-content{padding:2rem 5vw;max-width:1200px;margin:0 auto}
+
+.panel{display:none}
+.panel.active{display:block}
+
+.form-panel{background:var(--ivory);padding:2rem;border-radius:var(--radius);border:1px solid var(--border)}
+.form-panel h2{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:300;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+.form-group{display:flex;flex-direction:column;gap:.5rem}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.form-group input,.form-group textarea,.form-group select{padding:12px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:13px;background:var(--ivory);transition:border-color .2s}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{outline:none;border-color:var(--crimson)}
+.form-group textarea{min-height:100px;resize:vertical}
+.image-urls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.image-urls .form-group{grid-column:auto}
+.form-actions{display:flex;gap:1rem;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+.submit-btn{background:var(--crimson);color:var(--ivory);border:none;padding:14px 32px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;transition:background .3s}
+.submit-btn:hover{background:var(--deep)}
+.submit-btn:disabled{background:var(--muted);cursor:not-allowed}
+.clear-btn{background:none;color:var(--muted);border:1px solid var(--border);padding:14px 24px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif}
+.clear-btn:hover{color:var(--crimson);border-color:var(--crimson)}
+
+.products-list{margin-top:2rem}
+.products-list h3{font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:300;margin-bottom:1rem}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem}
+.product-item{background:var(--ivory);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.product-item img{width:100%;height:180px;object-fit:cover}
+.product-item-info{padding:1rem;flex:1}
+.product-item-info h4{font-family:'Cormorant Garamond',serif;font-size:1.1rem;margin-bottom:.25rem}
+.product-item-info .price{color:var(--crimson);font-size:1.1rem;margin-bottom:.5rem}
+.product-item-info .desc{font-size:12px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product-item-actions{display:flex;gap:.5rem;padding:1rem;border-top:1px solid var(--border)}
+.delete-btn{flex:1;background:none;border:1px solid var(--crimson);color:var(--crimson);padding:8px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif}
+.delete-btn:hover{background:var(--crimson);color:var(--ivory)}
+
+.orders-panel .orders-list{display:flex;flex-direction:column;gap:1rem}
+.order-card{background:var(--ivory);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem}
+.order-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem}
+.order-id{font-family:'Cormorant Garamond',serif;font-size:1.25rem}
+.order-date{font-size:12px;color:var(--muted)}
+.order-status{display:flex;align-items:center;gap:.5rem}
+.status-badge{font-size:10px;letter-spacing:.12em;padding:5px 12px;border-radius:20px;text-transform:uppercase}
+.status-confirmed{background:rgba(46,125,50,.1);color:#2E7D32}
+.status-processing{background:rgba(201,151,58,.15);color:var(--gold)}
+.status-shipped{background:rgba(33,150,243,.1);color:#2196F3}
+.status-delivered{background:var(--crimson);color:var(--ivory)}
+.order-items{display:flex;flex-direction:column;gap:.75rem;margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.order-item{display:flex;gap:1rem;align-items:center}
+.order-item img{width:60px;height:75px;object-fit:cover;border-radius:2px}
+.order-item-info{flex:1}
+.order-item-info h4{font-size:13px;margin-bottom:.25rem}
+.order-item-info .meta{font-size:11px;color:var(--muted)}
+.order-total{display:flex;justify-content:space-between;align-items:center}
+.order-total .label{font-size:11px;color:var(--muted);letter-spacing:.1em}
+.order-total .amount{font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:var(--crimson)}
+.order-address{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.order-address strong{color:var(--deep);display:block;margin-bottom:.25rem}
+
+.empty-state{text-align:center;padding:4rem 2rem}
+.empty-state svg{width:64px;height:64px;stroke:var(--muted);margin:0 auto 1rem}
+.empty-state h3{font-family:'Cormorant Garamond',serif;font-size:1.5rem;margin-bottom:.5rem;color:var(--muted)}
+
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);background:var(--deep);color:var(--ivory);padding:12px 24px;font-size:12px;opacity:0;transition:all .3s;z-index:500;border-radius:var(--radius)}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.error{background:var(--crimson)}
+
+@media(max-width:768px){
+.form-grid,.image-urls{grid-template-columns:1fr}
+}
+
+/* IMAGE UPLOAD */
+.upload-zone{border:2px dashed var(--border);background:var(--warm);padding:2rem;text-align:center;cursor:pointer;transition:all .25s;border-radius:var(--radius);position:relative}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--crimson);background:rgba(139,26,26,.04)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone svg{width:36px;height:36px;stroke:var(--muted);margin:0 auto .75rem;display:block}
+.upload-zone p{font-size:12px;color:var(--muted);margin-bottom:.25rem}
+.upload-zone small{font-size:10px;color:var(--muted);letter-spacing:.06em}
+.upload-previews{display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;margin-top:1rem}
+@media(max-width:600px){.upload-previews{grid-template-columns:repeat(3,1fr)}}
+.preview-item{position:relative;aspect-ratio:3/4;border-radius:var(--radius);overflow:hidden;background:var(--warm);border:1px solid var(--border)}
+.preview-item img{width:100%;height:100%;object-fit:cover}
+.preview-item .preview-overlay{position:absolute;inset:0;background:rgba(28,10,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;opacity:0;transition:opacity .2s}
+.preview-item:hover .preview-overlay{opacity:1}
+.preview-remove{background:var(--crimson);color:white;border:none;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.preview-badge{font-size:9px;letter-spacing:.12em;color:rgba(250,245,237,.8);text-transform:uppercase}
+.upload-progress{height:3px;background:var(--border);border-radius:2px;margin-top:.5rem;overflow:hidden;display:none}
+.upload-progress-bar{height:100%;background:var(--crimson);width:0;transition:width .3s}
+.preview-item.uploading img{opacity:.5}
+.preview-item .upload-spinner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(250,245,237,.7)}
+.upload-spinner-ring{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--crimson);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── LOGIN OVERLAY ── */
+#loginOverlay{position:fixed;inset:0;background:var(--ivory);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:'Jost',sans-serif}
+.login-box{background:var(--ivory);border:1px solid var(--border);padding:2.5rem 2rem;width:100%;max-width:380px;border-radius:var(--radius);box-shadow:0 24px 64px rgba(28,10,0,.12)}
+.login-box h2{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:300;text-align:center;margin-bottom:.3rem}
+.login-box .login-sub{font-size:11px;color:var(--muted);text-align:center;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2rem}
+.login-field{margin-bottom:1.25rem}
+.login-field label{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.login-field input{width:100%;padding:12px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:13px;background:var(--ivory);transition:border-color .2s;border-radius:var(--radius)}
+.login-field input:focus{outline:none;border-color:var(--crimson)}
+.login-btn{width:100%;background:var(--crimson);color:var(--ivory);border:none;padding:14px;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:background .3s;margin-top:.5rem;border-radius:var(--radius)}
+.login-btn:hover{background:var(--deep)}
+.login-btn:disabled{background:var(--muted);cursor:not-allowed}
+.login-error{font-size:12px;color:var(--crimson);text-align:center;margin-top:.75rem;min-height:18px}
+.login-logo{font-family:'Cormorant Garamond',serif;font-size:1.2rem;text-align:center;color:var(--gold);letter-spacing:.2em;margin-bottom:1.5rem;text-transform:uppercase}
+/* ── CHANGE PASSWORD MODAL ── */
+#changePwModal{display:none;position:fixed;inset:0;z-index:99998;background:rgba(28,10,0,.6);align-items:center;justify-content:center}
+#changePwModal.open{display:flex}
+.changepw-box{background:var(--ivory);border-radius:4px;padding:2rem;width:100%;max-width:400px;box-shadow:0 16px 48px rgba(0,0,0,.25)}
+.changepw-box h3{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:300;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN OVERLAY ── -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <div class="login-logo">✦ SriLabel ✦</div>
+    <h2>Admin Login</h2>
+    <p class="login-sub">Authorised access only</p>
+    <div class="login-field">
+      <label>Email</label>
+      <input type="email" id="loginEmail" value="srilabel2025@gmail.com" placeholder="admin@srilabel.com">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">Sign In →</button>
+    <p class="login-error" id="loginError"></p>
+    <p id="lockCountdown" style="font-size:11px;color:var(--muted);text-align:center;margin-top:.5rem;min-height:16px"></p>
+  </div>
+</div>
+
+<script>
+// Show lockout countdown on page load if locked
+(function() {
+  function tickCountdown() {
+    const lock = (() => { try { return JSON.parse(sessionStorage.getItem('sl_admin_lock')); } catch { return null; } })();
+    const cd = document.getElementById('lockCountdown');
+    const btn = document.getElementById('loginBtn');
+    const err = document.getElementById('loginError');
+    if (lock && Date.now() < lock.until) {
+      const secs = Math.ceil((lock.until - Date.now()) / 1000);
+      const m = Math.floor(secs / 60), s = secs % 60;
+      if (cd) cd.textContent = '🔒 Locked: ' + m + ':' + String(s).padStart(2,'0') + ' remaining';
+      if (btn) { btn.disabled = true; btn.textContent = 'Locked'; }
+      if (err) err.textContent = 'Too many failed attempts.';
+      setTimeout(tickCountdown, 1000);
+    } else {
+      if (cd) cd.textContent = '';
+      if (btn) { btn.disabled = false; btn.textContent = 'Sign In →'; }
+    }
+  }
+  tickCountdown();
+})();
+</script>
+
+<!-- ── CHANGE PASSWORD MODAL ── -->
+<div id="changePwModal">
+  <div class="changepw-box">
+    <h3>Change Password</h3>
+    <div class="login-field">
+      <label>Current Password</label>
+      <input type="password" id="cpOld" placeholder="Enter current password">
+    </div>
+    <div class="login-field">
+      <label>New Password</label>
+      <input type="password" id="cpNew" placeholder="Min 6 characters">
+    </div>
+    <div class="login-field">
+      <label>Confirm New Password</label>
+      <input type="password" id="cpConfirm" placeholder="Re-enter new password">
+    </div>
+    <div style="display:flex;gap:.75rem;margin-top:1.5rem">
+      <button class="login-btn" style="margin-top:0" onclick="doChangePassword()">Update Password</button>
+      <button onclick="document.getElementById('changePwModal').classList.remove('open')" style="flex:1;background:none;border:1px solid var(--border);color:var(--muted);padding:14px;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;border-radius:var(--radius)">Cancel</button>
+    </div>
+    <p class="login-error" id="cpError"></p>
+  </div>
+</div>
+
+
+<header class="admin-header">
+<h1>SriLabel Admin</h1>
+<div class="admin-header-actions">
+  <button class="logout-btn" onclick="document.getElementById('changePwModal').classList.add('open')">🔑 Password</button>
+  
+  <button class="logout-btn" onclick="doLogout()" style="background:var(--crimson);border-color:var(--crimson)">Logout</button>
+</div>
+</header>
+
+<nav class="admin-nav">
+<button class="active" onclick="showPanel('products')">Products</button>
+<button onclick="showPanel('orders')">Orders</button>
+</nav>
+
+<div class="admin-content">
+
+<div id="productsPanel" class="panel active">
+<div class="form-panel">
+<h2 id="formTitle">Add New Product</h2>
+<form id="productForm">
+<div class="form-grid">
+<div class="form-group">
+<label>Product Name</label>
+<input type="text" id="p-name" required placeholder="e.g., Kanchipuram Silk Saree">
+</div>
+<div class="form-group">
+<label>Price (₹)</label>
+<input type="number" id="p-price" required min="0" placeholder="e.g., 5999">
+</div>
+<div class="form-group">
+<label>Original Price (₹) <small>(optional)</small></label>
+<input type="number" id="p-originalPrice" min="0" placeholder="e.g., 8999">
+</div>
+<div class="form-group">
+<label>Tag / Category</label>
+<input type="text" id="p-tag" required placeholder="e.g., Silk Saree">
+</div>
+<div class="form-group">
+<label>Category Type</label>
+<select id="p-category">
+<option value="sarees">Sarees</option>
+<option value="suits">Suits</option>
+<option value="co-ords">Co-Ords</option>
+<option value="kurtis">Kurtis</option>
+</select>
+</div>
+<div class="form-group">
+<label>Badge <small>(optional)</small></label>
+<select id="p-badge">
+<option value="">None</option>
+<option value="New">New</option>
+<option value="Best Seller">Best Seller</option>
+<option value="Sale">Sale</option>
+<option value="Premium">Premium</option>
+</select>
+</div>
+<div class="form-group">
+<label>Homepage Section <small>(where to show on main page)</small></label>
+<select id="p-section">
+<option value="featured">Featured Pieces</option>
+<option value="new-arrivals">New Arrivals</option>
+<option value="sarees">Sarees Spotlight</option>
+<option value="suits">Suits Collection</option>
+<option value="co-ords">Co-Ords Collection</option>
+<option value="kurtis">Kurtis Collection</option>
+<option value="none">Hidden</option>
+</select>
+</div>
+<div class="form-group full">
+<label>Description</label>
+<textarea id="p-description" required placeholder="Product description..."></textarea>
+</div>
+<div class="form-group full">
+<label>Colors <small>(type color name — hex auto-fills. Adjust if needed, then Add)</small></label>
+<div id="colorPickerWrap" style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem"></div>
+<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;position:relative">
+  <div style="position:relative;flex:1;min-width:160px">
+    <input type="text" id="colorNameInput" placeholder='Type name e.g. "Gold", "Navy Blue", "Rose Pink"'
+      style="width:100%;padding:10px 14px;border:1px solid var(--border);font-family:Jost,sans-serif;font-size:13px;background:var(--ivory)"
+      oninput="onColorNameType(this.value)" autocomplete="off">
+    <div id="colorSuggestBox" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--ivory);border:1px solid var(--border);border-top:none;z-index:50;max-height:180px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:.4rem;background:var(--warm);border:1px solid var(--border);padding:4px 8px;border-radius:2px">
+    <div id="hexPreview" style="width:28px;height:28px;border-radius:50%;background:#8B1A1A;border:1px solid rgba(0,0,0,.15);flex-shrink:0"></div>
+    <input type="color" id="colorPickerHex" value="#8B1A1A"
+      style="width:36px;height:28px;border:none;padding:0;cursor:pointer;background:none;opacity:0;position:absolute;width:36px;height:36px"
+      oninput="document.getElementById('hexPreview').style.background=this.value">
+    <span style="font-size:10px;color:var(--muted);letter-spacing:.08em;white-space:nowrap">adjust</span>
+  </div>
+  <button type="button" onclick="addColor()" style="padding:10px 18px;background:var(--crimson);color:var(--ivory);border:none;font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-family:Jost,sans-serif;white-space:nowrap">Add Color</button>
+</div>
+<input type="hidden" id="p-colors">
+<input type="hidden" id="p-colorNames">
+</div>
+<div class="form-group">
+<label>Sizes (comma-separated, for suits)</label>
+<input type="text" id="p-sizes" placeholder="S, M, L, XL">
+</div>
+<div class="form-group">
+<label>Saree Length (for sarees)</label>
+<input type="text" id="p-length" placeholder="6.2m + 0.8m blouse">
+</div>
+<div class="form-group full">
+<label>Instagram Video Link <small>(optional — shows "View on Instagram" button on product page)</small></label>
+<input type="url" id="p-instagram" placeholder="https://www.instagram.com/reel/...">
+</div>
+<div class="form-group full">
+<label>Product Images <small>(Upload from device — first image is the main one)</small></label>
+<div class="upload-zone" id="uploadZone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+  <input type="file" id="imageFileInput" accept="image/*" multiple onchange="handleFileSelect(event)">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="1.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  <p>Drag &amp; drop images here, or <span style="color:var(--crimson);text-decoration:underline">click to browse</span></p>
+  <small>JPG, PNG, WEBP · Auto-compressed · Up to 5 images</small>
+</div>
+<div class="upload-progress" id="uploadProgress"><div class="upload-progress-bar" id="uploadProgressBar"></div></div>
+<div class="upload-previews" id="uploadPreviews"></div>
+<!-- Hidden inputs still used by form submit -->
+<input type="hidden" id="p-image1">
+<input type="hidden" id="p-image2">
+<input type="hidden" id="p-image3">
+<input type="hidden" id="p-image4">
+<input type="hidden" id="p-image5">
+</div>
+</div>
+<div class="form-actions">
+<button type="submit" class="submit-btn" id="submitBtn">Add Product</button>
+<button type="button" class="clear-btn" onclick="cancelEdit()">Clear Form</button>
+</div>
+</form>
+</div>
+
+<div class="products-list">
+<h3>Existing Products (<span id="productCount">0</span>)</h3>
+<div id="productsGrid" class="products-grid"></div>
+</div>
+</div>
+
+<div id="ordersPanel" class="panel">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+  <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:300">All Orders</h2>
+  <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
+    <select id="orderFilter" onchange="filterOrders()" style="padding:8px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:11px;background:var(--ivory);letter-spacing:.08em;cursor:pointer">
+      <option value="all">All Statuses</option>
+      <option value="Confirmed">Confirmed</option>
+      <option value="Processing">Processing</option>
+      <option value="Shipped">Shipped</option>
+      <option value="Out for Delivery">Out for Delivery</option>
+      <option value="Delivered">Delivered</option>
+    </select>
+    <button onclick="loadOrders()" style="padding:8px 18px;background:var(--deep);color:var(--ivory);border:none;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer">Refresh</button>
+  </div>
+</div>
+<div id="ordersStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1rem;margin-bottom:1.5rem"></div>
+<div id="ordersList" class="orders-list"></div>
+</div>
+
+<!-- ORDER DETAIL MODAL -->
+<div id="orderModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(28,10,0,.65);overflow-y:auto;padding:2rem 1rem" onclick="handleModalBackdrop(event)">
+<div id="orderModalInner" style="background:var(--ivory);max-width:760px;margin:0 auto;border-radius:4px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.35)">
+  <div style="background:var(--deep);color:var(--ivory);padding:1.25rem 1.75rem;display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <p style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(201,151,58,.75);margin-bottom:.3rem">Order Details</p>
+      <h3 id="modalOrderId" style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:300;letter-spacing:.06em">&#x2014;</h3>
+    </div>
+    <button onclick="closeOrderModal()" style="background:rgba(255,255,255,.12);border:none;color:var(--ivory);font-size:20px;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .2s" onmouseover="this.style.background='rgba(255,255,255,.22)'" onmouseout="this.style.background='rgba(255,255,255,.12)'">&#x2715;</button>
+  </div>
+  <div id="modalBody" style="padding:1.75rem 2rem"></div>
+</div>
+</div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCWL3I5JUSlQHo9Ldi-TYbiVt6OtA3DoVQ",
+  authDomain: "srilabel-eea4d.firebaseapp.com",
+  projectId: "srilabel-eea4d",
+  storageBucket: "srilabel-eea4d.firebasestorage.app",
+  messagingSenderId: "126318717688",
+  appId: "1:126318717688:web:01b3adca9777230f37290d",
+  measurementId: "G-TJX1BM0K53"
+});
+
+const db = firebase.firestore();
+const auth = firebase.auth();
+
+// ─── CLOUDINARY CONFIG ────────────────────────────────────────────────────────
+// TODO: Replace these values with your actual Cloudinary credentials
+// Cloud Name  → Cloudinary Dashboard → top-left corner
+// Upload Preset → Settings → Upload → "Upload presets" → Add unsigned preset
+const CLOUDINARY_CLOUD_NAME = 'dsalalyed';       // e.g. 'dxyz123abc'
+const CLOUDINARY_UPLOAD_PRESET = 'srilabel_products'; // e.g. 'srilabel_products'
+// ─────────────────────────────────────────────────────────────────────────────
+// SESSION persistence: login only lasts for this browser tab
+// Closing the tab or opening a new one requires re-login
+// SESSION only — tab close = logout, new tab = must re-login
+auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(e => console.error(e));
+
+let allProducts = [];
+let allOrders = [];
+
+// ── BRUTE FORCE PROTECTION (client-side) ──
+const LOCK_KEY = 'sl_admin_lock';
+const ATTEMPT_KEY = 'sl_admin_attempts';
+const MAX_ATTEMPTS = 5;
+const LOCK_DURATION = 15 * 60 * 1000; // 15 minutes
+
+function getLockStatus() {
+  try {
+    const lock = JSON.parse(sessionStorage.getItem(LOCK_KEY));
+    if (lock && Date.now() < lock.until) return lock;
+    sessionStorage.removeItem(LOCK_KEY);
+    return null;
+  } catch { return null; }
+}
+
+function getAttempts() {
+  try { return parseInt(sessionStorage.getItem(ATTEMPT_KEY)) || 0; } catch { return 0; }
+}
+
+function recordFailedAttempt() {
+  const attempts = getAttempts() + 1;
+  sessionStorage.setItem(ATTEMPT_KEY, attempts);
+  if (attempts >= MAX_ATTEMPTS) {
+    const lockUntil = Date.now() + LOCK_DURATION;
+    sessionStorage.setItem(LOCK_KEY, JSON.stringify({ until: lockUntil, attempts }));
+    return { locked: true, until: lockUntil };
+  }
+  return { locked: false, remaining: MAX_ATTEMPTS - attempts };
+}
+
+function clearAttempts() {
+  sessionStorage.removeItem(ATTEMPT_KEY);
+  sessionStorage.removeItem(LOCK_KEY);
+}
+
+function formatLockTime(until) {
+  const ms = until - Date.now();
+  const mins = Math.ceil(ms / 60000);
+  return mins + ' minute' + (mins !== 1 ? 's' : '');
+}
+
+// ── DEVTOOLS DETECTION ──
+// Blur/wipe login form if devtools opens during login screen
+let _devtoolsOpen = false;
+(function detectDevTools() {
+  const threshold = 160;
+  function check() {
+    const widthDiff = window.outerWidth - window.innerWidth > threshold;
+    const heightDiff = window.outerHeight - window.innerHeight > threshold;
+    const isOpen = widthDiff || heightDiff;
+    if (isOpen && !_devtoolsOpen) {
+      _devtoolsOpen = true;
+      const overlay = document.getElementById('loginOverlay');
+      if (overlay && overlay.style.display !== 'none') {
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginError').textContent = 'Security alert: please re-enter your credentials.';
+      }
+    }
+    if (!isOpen) _devtoolsOpen = false;
+  }
+  setInterval(check, 1000);
+})();
+
+// ── RIGHT-CLICK & KEYBOARD SHORTCUTS BLOCKED on login screen ──
+document.addEventListener('contextmenu', function(e) {
+  if (document.getElementById('loginOverlay').style.display !== 'none') e.preventDefault();
+});
+document.addEventListener('keydown', function(e) {
+  if (document.getElementById('loginOverlay').style.display !== 'none') {
+    // Block F12, Ctrl+Shift+I/J/C/U, Ctrl+U
+    if (e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) ||
+        (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+      e.preventDefault();
+      return false;
+    }
+  }
+});
+
+// ── SESSION TIMEOUT: auto-logout after 60 min of inactivity ──
+let _inactivityTimer;
+const SESSION_TIMEOUT = 60 * 60 * 1000; // 60 minutes
+function resetInactivityTimer() {
+  clearTimeout(_inactivityTimer);
+  _inactivityTimer = setTimeout(() => {
+    if (auth.currentUser) {
+      auth.signOut();
+      showToast('Session expired. Please log in again.', true);
+    }
+  }, SESSION_TIMEOUT);
+}
+['click','keydown','mousemove','touchstart'].forEach(ev =>
+  document.addEventListener(ev, resetInactivityTimer, { passive: true })
+);
+
+// ── HIDE CONTENT until auth confirmed ──
+document.querySelector('.admin-header') && (document.querySelector('.admin-header').style.display = 'none');
+document.querySelector('.admin-nav') && (document.querySelector('.admin-nav').style.display = 'none');
+document.querySelector('.admin-content') && (document.querySelector('.admin-content').style.display = 'none');
+
+auth.onAuthStateChanged(function(user) {
+  if (user) {
+    // Verify it's the authorised email
+    const ALLOWED_EMAIL = 'srilabel2025@gmail.com';
+    if (user.email.toLowerCase() !== ALLOWED_EMAIL.toLowerCase()) {
+      auth.signOut();
+      document.getElementById('loginError').textContent = 'Unauthorised account.';
+      return;
+    }
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.querySelector('.admin-header').style.display = '';
+    document.querySelector('.admin-nav').style.display = '';
+    document.querySelector('.admin-content').style.display = '';
+    clearAttempts();
+    resetInactivityTimer();
+    loadProducts();
+  } else {
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.querySelector('.admin-header').style.display = 'none';
+    document.querySelector('.admin-nav').style.display = 'none';
+    document.querySelector('.admin-content').style.display = 'none';
+  }
+});
+
+async function doLogin() {
+  // Check lockout first
+  const lock = getLockStatus();
+  if (lock) {
+    document.getElementById('loginError').textContent =
+      'Too many failed attempts. Try again in ' + formatLockTime(lock.until) + '.';
+    return;
+  }
+
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginBtn');
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+
+  if (!email || !password) { errEl.textContent = 'Please enter email and password.'; return; }
+
+  // Email must match exactly
+  const ALLOWED_EMAIL = 'srilabel2025@gmail.com';
+  if (email.toLowerCase() !== ALLOWED_EMAIL.toLowerCase()) {
+    const result = recordFailedAttempt();
+    errEl.textContent = result.locked
+      ? 'Account locked for ' + formatLockTime(result.until) + ' due to too many failed attempts.'
+      : 'Unauthorised email. ' + result.remaining + ' attempt(s) remaining.';
+    return;
+  }
+
+  // Add small delay to prevent rapid brute-force
+  btn.textContent = 'Verifying…';
+  btn.disabled = true;
+  await new Promise(r => setTimeout(r, 800));
+
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+    // onAuthStateChanged handles the rest
+  } catch(e) {
+    btn.textContent = 'Sign In →';
+    btn.disabled = false;
+    const result = recordFailedAttempt();
+    if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
+      errEl.textContent = result.locked
+        ? 'Account locked for ' + formatLockTime(result.until) + '. Too many failed attempts.'
+        : 'Incorrect password. ' + result.remaining + ' attempt(s) remaining.';
+    } else if (e.code === 'auth/user-not-found') {
+      errEl.textContent = 'No account found.';
+    } else if (e.code === 'auth/too-many-requests') {
+      errEl.textContent = 'Too many requests. Please wait 15 minutes and try again.';
+    } else {
+      errEl.textContent = 'Login failed. Please try again.';
+    }
+  }
+}
+
+async function doLogout() {
+  clearTimeout(_inactivityTimer);
+  await auth.signOut();
+}
+
+async function doChangePassword() {
+  const oldPw = document.getElementById('cpOld').value;
+  const newPw = document.getElementById('cpNew').value;
+  const confirmPw = document.getElementById('cpConfirm').value;
+  const errEl = document.getElementById('cpError');
+  errEl.textContent = '';
+  if (!oldPw || !newPw || !confirmPw) { errEl.textContent = 'Please fill all fields.'; return; }
+  if (newPw.length < 6) { errEl.textContent = 'New password must be at least 6 characters.'; return; }
+  if (newPw !== confirmPw) { errEl.textContent = 'New passwords do not match.'; return; }
+  const user = auth.currentUser;
+  if (!user) { errEl.textContent = 'Not logged in.'; return; }
+  try {
+    // Re-authenticate with current password first
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, oldPw);
+    await user.reauthenticateWithCredential(credential);
+    // Now update password
+    await user.updatePassword(newPw);
+    document.getElementById('changePwModal').classList.remove('open');
+    document.getElementById('cpOld').value = '';
+    document.getElementById('cpNew').value = '';
+    document.getElementById('cpConfirm').value = '';
+    showToast('Password updated successfully! ✦');
+  } catch(e) {
+    if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
+      errEl.textContent = 'Current password is incorrect.';
+    } else {
+      errEl.textContent = 'Error: ' + (e.message || e.code);
+    }
+  }
+}
+
+function showToast(msg, isError = false) {
+const t = document.getElementById('toast');
+t.textContent = msg;
+t.className = 'toast show' + (isError ? ' error' : '');
+setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showPanel(name) {
+document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+document.querySelectorAll('.admin-nav button').forEach(b => b.classList.remove('active'));
+document.getElementById(name + 'Panel').classList.add('active');
+event.target.classList.add('active');
+if (name === 'orders') loadOrders();
+}
+
+// Form submit handled at bottom of script
+
+async function loadProducts() {
+const grid = document.getElementById('productsGrid');
+grid.innerHTML = '<p style="color:var(--muted)">Loading products...</p>';
+
+try {
+const snapshot = await db.collection('products').orderBy('createdAt', 'desc').get();
+allProducts = [];
+snapshot.forEach(doc => {
+allProducts.push({ id: doc.id, ...doc.data() });
+});
+
+document.getElementById('productCount').textContent = allProducts.length;
+
+if (allProducts.length === 0) {
+grid.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><h3>No products yet</h3><p>Add your first product above</p></div>';
+return;
+}
+
+grid.innerHTML = allProducts.map(p => `
+<div class="product-item">
+<img src="${p.image}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/400x300'">
+<div class="product-item-info">
+<h4>${p.name}</h4>
+<p class="price">₹${p.price.toLocaleString()}${p.originalPrice ? `<span style="text-decoration:line-through;color:var(--muted);font-size:12px;margin-left:8px">₹${p.originalPrice.toLocaleString()}</span>` : ''}</p>
+<p style="font-size:11px;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.25rem">Section: ${({'featured':'Featured','new-arrivals':'New Arrivals','sarees':'Sarees Spotlight','suits':'Suits Collection','co-ords':'Co-Ords Collection','kurtis':'Kurtis Collection','none':'Hidden'})[p.section] || p.section || 'featured'}</p>
+<p class="desc">${p.description}</p>
+${renderStockControls(p)}
+</div>
+<div class="product-item-actions">
+<button class="edit-btn" onclick="editProduct('${p.id}')" style="flex:1;background:none;border:1px solid var(--gold);color:var(--gold);padding:8px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:'Jost',sans-serif;transition:all .2s" onmouseover="this.style.background='var(--gold)';this.style.color='var(--ivory)'" onmouseout="this.style.background='none';this.style.color='var(--gold)'">Edit</button>
+<button class="delete-btn" onclick="deleteProduct('${p.id}')">Delete</button>
+</div>
+</div>
+`).join('');
+} catch (err) {
+console.error(err);
+grid.innerHTML = '<p style="color:var(--crimson)">Error loading products</p>';
+}
+}
+
+// ─── STOCK CONTROLS: toggle sold-out state per size (or whole product) ───
+function renderStockControls(p) {
+  if (Array.isArray(p.sizes) && p.sizes.length) {
+    const soldOutSizes = Array.isArray(p.soldOutSizes) ? p.soldOutSizes : [];
+    return `<div style="margin:.5rem 0;padding-top:.5rem;border-top:1px solid var(--border)">
+      <p style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem">Size Stock (click to toggle)</p>
+      <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+        ${p.sizes.map(s => {
+          const isSoldOut = soldOutSizes.includes(s);
+          return `<button onclick="toggleSizeStock('${p.id}','${s}')" style="padding:5px 10px;font-size:11px;border:1px solid ${isSoldOut ? '#b94a48' : '#2E7D32'};background:${isSoldOut ? 'rgba(185,74,72,.08)' : 'rgba(46,125,50,.08)'};color:${isSoldOut ? '#b94a48' : '#2E7D32'};cursor:pointer;font-family:'Jost',sans-serif;border-radius:2px">${s} ${isSoldOut ? '· Sold Out' : '· In Stock'}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  // No-size product (e.g. sarees): whole-product sold out toggle
+  const isSoldOut = !!p.soldOut;
+  return `<div style="margin:.5rem 0;padding-top:.5rem;border-top:1px solid var(--border)">
+    <button onclick="toggleProductStock('${p.id}')" style="padding:5px 10px;font-size:11px;border:1px solid ${isSoldOut ? '#b94a48' : '#2E7D32'};background:${isSoldOut ? 'rgba(185,74,72,.08)' : 'rgba(46,125,50,.08)'};color:${isSoldOut ? '#b94a48' : '#2E7D32'};cursor:pointer;font-family:'Jost',sans-serif;border-radius:2px">${isSoldOut ? 'Sold Out · Click to Restock' : 'In Stock · Click to Mark Sold Out'}</button>
+  </div>`;
+}
+
+async function toggleSizeStock(productId, size) {
+  try {
+    const p = allProducts.find(x => x.id === productId);
+    if (!p) return;
+    const soldOutSizes = Array.isArray(p.soldOutSizes) ? p.soldOutSizes.slice() : [];
+    const idx = soldOutSizes.indexOf(size);
+    if (idx === -1) soldOutSizes.push(size); else soldOutSizes.splice(idx, 1);
+    await db.collection('products').doc(productId).update({ soldOutSizes });
+    showToast(idx === -1 ? `Size ${size} marked Sold Out` : `Size ${size} restocked`);
+    loadProducts();
+  } catch (err) {
+    showToast('Error updating stock: ' + err.message, true);
+  }
+}
+
+async function toggleProductStock(productId) {
+  try {
+    const p = allProducts.find(x => x.id === productId);
+    if (!p) return;
+    const newVal = !p.soldOut;
+    await db.collection('products').doc(productId).update({ soldOut: newVal });
+    showToast(newVal ? 'Product marked Sold Out' : 'Product restocked');
+    loadProducts();
+  } catch (err) {
+    showToast('Error updating stock: ' + err.message, true);
+  }
+}
+
+async function deleteProduct(id) {
+if (!confirm('Are you sure you want to delete this product?')) return;
+try {
+await db.collection('products').doc(id).delete();
+showToast('Product deleted');
+loadProducts();
+} catch (err) {
+showToast('Error deleting product', true);
+}
+}
+
+async function loadOrders() {
+  const list = document.getElementById('ordersList');
+  list.innerHTML = '<p style="color:var(--muted);padding:1rem">Loading orders...</p>';
+  try {
+    const snapshot = await db.collection('orders').orderBy('createdAt', 'desc').get();
+    allOrders = [];
+    snapshot.forEach(doc => { allOrders.push({ _docId: doc.id, ...doc.data() }); });
+    renderOrderStats();
+    filterOrders();
+  } catch (err) {
+    console.error(err);
+    list.innerHTML = '<p style="color:var(--crimson);padding:1rem">Error loading orders. Check Firestore rules.</p>';
+  }
+}
+
+function renderOrderStats() {
+  const stats = document.getElementById('ordersStats');
+  if (!stats) return;
+  const total = allOrders.length;
+  const revenue = allOrders.reduce((s,o) => s + (o.total||0), 0);
+  const pending = allOrders.filter(o => o.status === 'Confirmed' || o.status === 'Processing').length;
+  const shipped = allOrders.filter(o => o.status === 'Shipped' || o.status === 'Out for Delivery').length;
+  const delivered = allOrders.filter(o => o.status === 'Delivered').length;
+  const items = [
+    ['Total Orders', total, 'var(--deep)'],
+    ['Revenue', '&#8377;' + revenue.toLocaleString(), 'var(--crimson)'],
+    ['Pending', pending, '#C9973A'],
+    ['Shipped', shipped, '#2196F3'],
+    ['Delivered', delivered, '#2E7D32'],
+  ];
+  stats.innerHTML = items.map(([label, val, color]) => `
+    <div style="background:var(--ivory);border:1px solid var(--border);border-radius:4px;padding:1rem 1.25rem">
+      <p style="font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem">${label}</p>
+      <p style="font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:400;color:${color}">${val}</p>
+    </div>`).join('');
+}
+
+function filterOrders() {
+  const list = document.getElementById('ordersList');
+  const filter = document.getElementById('orderFilter') ? document.getElementById('orderFilter').value : 'all';
+  const filtered = filter === 'all' ? allOrders : allOrders.filter(o => o.status === filter);
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><h3>No orders</h3><p>No orders match this filter</p></div>';
+    return;
+  }
+
+  const statusColor = {'Confirmed':'#2E7D32','Processing':'#C9973A','Shipped':'#2196F3','Out for Delivery':'#9C27B0','Delivered':'#8B1A1A'};
+  const statusBg = {'Confirmed':'rgba(46,125,50,.1)','Processing':'rgba(201,151,58,.12)','Shipped':'rgba(33,150,243,.1)','Out for Delivery':'rgba(156,39,176,.1)','Delivered':'rgba(139,26,26,.1)'};
+
+  list.innerHTML = filtered.map(order => {
+    const sc = statusColor[order.status] || 'var(--muted)';
+    const sb = statusBg[order.status] || 'rgba(0,0,0,.06)';
+    const itemCount = (order.items||[]).reduce((s,i) => s+i.quantity, 0);
+    const thumbs = (order.items||[]).slice(0,4).map(item =>
+      `<img src="${item.image}" style="width:50px;height:63px;object-fit:cover;border-radius:2px;flex-shrink:0" onerror="this.src='https://via.placeholder.com/50x63/F2E8D5/8B1A1A'">`
+    ).join('') + ((order.items||[]).length > 4 ? `<div style="width:50px;height:63px;background:var(--warm);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);flex-shrink:0">+${order.items.length-4}</div>` : '');
+    return `
+<div class="order-card" style="cursor:pointer;transition:all .2s" onclick="openOrderModal('${order._docId}')"
+  onmouseover="this.style.boxShadow='0 4px 20px rgba(139,26,26,.14)';this.style.borderColor='rgba(139,26,26,.35)'"
+  onmouseout="this.style.boxShadow='none';this.style.borderColor='var(--border)'">
+  <div class="order-header">
+    <div>
+      <div class="order-id">${order.orderId}</div>
+      <div class="order-date">${order.date||''} &middot; ${order.address ? order.address.name : ''}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:.2rem">${itemCount} item${itemCount!==1?'s':''} &middot; ${order.payment||''}</div>
+    </div>
+    <div style="text-align:right">
+      <span style="display:inline-block;font-size:10px;letter-spacing:.1em;padding:5px 14px;border-radius:20px;text-transform:uppercase;background:${sb};color:${sc};margin-bottom:.5rem">${order.status}</span>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:var(--crimson)">&#8377;${(order.total||0).toLocaleString()}</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:.625rem;margin-top:.875rem;overflow-x:auto">${thumbs}</div>
+  <p style="font-size:11px;color:var(--muted);margin-top:.75rem;letter-spacing:.04em">Click to view full details &amp; update status &#8594;</p>
+</div>`;
+  }).join('');
+}
+
+function handleModalBackdrop(e) {
+  if (e.target === document.getElementById('orderModal')) closeOrderModal();
+}
+
+function openOrderModal(docId) {
+  const order = allOrders.find(o => o._docId === docId);
+  if (!order) return;
+
+  document.getElementById('modalOrderId').textContent = order.orderId;
+
+  const steps = ['Order Placed','Processing','Shipped','Out for Delivery','Delivered'];
+  const stepMap = {'Confirmed':0,'Processing':1,'Shipped':2,'Out for Delivery':3,'Delivered':4};
+  const curStep = stepMap[order.status] !== undefined ? stepMap[order.status] : 0;
+  const statusOpts = ['Confirmed','Processing','Shipped','Out for Delivery','Delivered'];
+  const statusColor = {'Confirmed':'#2E7D32','Processing':'#C9973A','Shipped':'#2196F3','Out for Delivery':'#9C27B0','Delivered':'#8B1A1A'};
+
+  const itemCount = (order.items||[]).reduce((s,i) => s+i.quantity, 0);
+  const savings = order.discount != null ? order.discount : (order.subtotal||0) - (order.total||0);
+  const progressPct = Math.round((curStep / (steps.length-1)) * 100);
+
+  const itemsHTML = (order.items||[]).map(item => `
+    <div style="display:flex;gap:1rem;align-items:flex-start;padding:.875rem 0;border-bottom:1px solid var(--border)">
+      <img src="${item.image}" style="width:68px;height:85px;object-fit:cover;border-radius:2px;flex-shrink:0" onerror="this.src='https://via.placeholder.com/68x85/F2E8D5/8B1A1A'">
+      <div style="flex:1;min-width:0">
+        <p style="font-size:13px;font-weight:400;margin-bottom:.25rem">${item.name}</p>
+        <p style="font-size:11px;color:var(--muted)">${item.tag||''}${item.color?' &middot; '+item.color:''}${item.size?' &middot; Size '+item.size:''}</p>
+        <p style="font-size:11px;color:var(--muted)">Qty: ${item.quantity}</p>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <p style="color:var(--crimson)">&#8377;${(item.price*item.quantity).toLocaleString()}</p>
+        ${item.originalPrice>item.price?`<p style="font-size:11px;text-decoration:line-through;color:var(--muted)">&#8377;${(item.originalPrice*item.quantity).toLocaleString()}</p>`:''}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('modalBody').innerHTML = `
+    <!-- INFO GRID -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+      <div style="background:var(--warm);border-radius:4px;padding:1rem 1.25rem">
+        <p style="font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem">Customer &amp; Address</p>
+        <p style="font-weight:400;margin-bottom:.25rem">${order.address ? order.address.name : '—'}</p>
+        <p style="font-size:12px;color:var(--muted);line-height:1.7">${order.address ? order.address.address : ''}<br>${order.address ? order.address.city+' - '+order.address.pincode : ''}<br>${order.address ? order.address.state : ''}</p>
+      </div>
+      <div style="background:var(--warm);border-radius:4px;padding:1rem 1.25rem">
+        <p style="font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem">Order Info</p>
+        <p style="font-size:12px;margin-bottom:.3rem"><strong>Date:</strong> ${order.date||'—'} ${order.time ? 'at '+order.time : ''}</p>
+        <p style="font-size:12px;margin-bottom:.3rem"><strong>Payment:</strong> ${order.payment||'—'}</p>
+        <p style="font-size:12px;margin-bottom:.3rem"><strong>Items:</strong> ${itemCount} item${itemCount!==1?'s':''}</p>
+        <p style="font-size:12px"><strong>Total:</strong> <span style="color:var(--crimson)">&#8377;${(order.total||0).toLocaleString()}</span></p>
+      </div>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div style="background:var(--warm);border-radius:4px;padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+      <p style="font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:1.25rem">Order Progress</p>
+      <div style="position:relative;display:flex;align-items:flex-start;justify-content:space-between">
+        <div style="position:absolute;top:13px;left:13px;right:13px;height:2px;background:var(--border)">
+          <div style="height:100%;background:var(--crimson);width:${progressPct}%"></div>
+        </div>
+        ${steps.map((s,i) => `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:.4rem;flex:1;position:relative;z-index:1">
+          <div style="width:28px;height:28px;border-radius:50%;border:2px solid ${i<=curStep?'var(--crimson)':'var(--border)'};background:${i<curStep?'var(--gold)':i===curStep?'var(--crimson)':'var(--ivory)'};display:flex;align-items:center;justify-content:center;font-size:11px;color:${i<=curStep?'white':'var(--muted)'};">${i<curStep?'&#10003;':i+1}</div>
+          <span style="font-size:9px;text-align:center;color:${i===curStep?'var(--crimson)':'var(--muted)'};letter-spacing:.04em">${s}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- STATUS UPDATE -->
+    <div style="background:rgba(139,26,26,.04);border:1px solid rgba(139,26,26,.18);border-radius:4px;padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+      <p style="font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--crimson);margin-bottom:.875rem">Update Order Status</p>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
+        <select id="newStatusSelect" style="flex:1;min-width:180px;padding:10px 14px;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:12px;background:var(--ivory);color:var(--deep)">
+          ${statusOpts.map(s => `<option value="${s}"${s===order.status?' selected':''}>${s}</option>`).join('')}
+        </select>
+        <button id="updateStatusBtn" onclick="updateOrderStatus('${docId}')" style="padding:10px 22px;background:var(--crimson);color:var(--ivory);border:none;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background .2s" onmouseover="this.style.background='var(--deep)'" onmouseout="this.style.background='var(--crimson)'">Update Status</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-top:.625rem">Customer tracks using Order ID: <strong>${order.orderId}</strong></p>
+    </div>
+
+    <!-- ITEMS -->
+    <div style="margin-bottom:1.5rem">
+      <p style="font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem">Items Ordered</p>
+      ${itemsHTML}
+    </div>
+
+    <!-- TOTALS -->
+    <div style="background:var(--warm);border-radius:4px;padding:1.25rem 1.5rem">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:.5rem"><span>MRP Total</span><span>&#8377;${(order.subtotal||order.total||0).toLocaleString()}</span></div>
+      ${savings>0?`<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:.5rem;color:#2E7D32"><span>Discount</span><span>&#8722;&#8377;${savings.toLocaleString()}</span></div>`:''}
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:.5rem"><span>Shipping</span><span>&#8377;${(order.shipping!=null?order.shipping:100).toLocaleString()}</span></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:.75rem;margin-top:.25rem"><span style="font-family:'Cormorant Garamond',serif;font-size:1.1rem">Total Paid</span><span style="font-family:'Cormorant Garamond',serif;font-size:1.25rem;color:var(--crimson)">&#8377;${(order.total||0).toLocaleString()}</span></div>
+    </div>`;
+
+  document.getElementById('orderModal').style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeOrderModal() {
+  document.getElementById('orderModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeOrderModal(); });
+
+async function updateOrderStatus(docId) {
+  const sel = document.getElementById('newStatusSelect');
+  const btn = document.getElementById('updateStatusBtn');
+  if (!sel || !btn) return;
+  const newStatus = sel.value;
+  const stepMap = {'Confirmed':0,'Processing':1,'Shipped':2,'Out for Delivery':3,'Delivered':4};
+  const newStep = stepMap[newStatus] !== undefined ? stepMap[newStatus] : 0;
+  btn.textContent = 'Updating...';
+  btn.disabled = true;
+  try {
+    await db.collection('orders').doc(docId).update({ status: newStatus, currentStep: newStep });
+    const order = allOrders.find(o => o._docId === docId);
+    if (order) { order.status = newStatus; order.currentStep = newStep; }
+    showToast('Status updated: ' + newStatus);
+    closeOrderModal();
+    renderOrderStats();
+    filterOrders();
+  } catch (err) {
+    console.error(err);
+    showToast('Error updating status', true);
+    btn.textContent = 'Update Status';
+    btn.disabled = false;
+  }
+}
+
+
+// ─── IMAGE UPLOAD SYSTEM (Cloudinary — secure_url saved to Firestore) ─────────
+let uploadedImageUrls = []; // stores Cloudinary secure_urls
+
+// Format file size in readable format
+function formatFileSize(bytes) {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return Math.round(bytes / Math.pow(k, i) * 10) / 10 + ' ' + sizes[i];
+}
+
+// Compress image before upload — aggressively keep under 9MB
+async function compressImage(file, targetMB = 9) {
+  const targetBytes = targetMB * 1024 * 1024;
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        // Scale down large images
+        const maxDim = 1800;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Try quality levels from 0.85 down until under targetBytes
+        const qualities = [0.85, 0.75, 0.65, 0.5, 0.4];
+        let idx = 0;
+        function tryQuality() {
+          const q = qualities[idx] || 0.35;
+          canvas.toBlob((blob) => {
+            if (!blob) return reject(new Error('Compression failed'));
+            if (blob.size <= targetBytes || idx >= qualities.length - 1) {
+              resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
+            } else {
+              idx++;
+              tryQuality();
+            }
+          }, 'image/jpeg', q);
+        }
+        tryQuality();
+      };
+      img.onerror = () => reject(new Error('Failed to load image'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadToCloudinary(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  formData.append('folder', 'srilabel_products');
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+    { method: 'POST', body: formData }
+  );
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'Cloudinary upload failed');
+  }
+  const data = await res.json();
+  return data.secure_url; // HTTPS URL stored in Firestore
+}
+
+async function convertToBase64(file) {
+  const progressWrap = document.getElementById('uploadProgress');
+  const progressBar = document.getElementById('uploadProgressBar');
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '20%';
+  const previews = document.getElementById('uploadPreviews');
+  const placeholder = document.createElement('div');
+  placeholder.className = 'preview-item uploading';
+  placeholder.innerHTML = `
+    <div class="upload-spinner"><div class="upload-spinner-ring"></div></div>
+    <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(28,10,0,.6);padding:6px;text-align:center">
+      <span style="font-size:9px;color:rgba(250,245,237,.8);letter-spacing:.1em">UPLOADING...</span>
+    </div>`;
+  previews.appendChild(placeholder);
+  try {
+    progressBar.style.width = '40%';
+    // Always compress to keep under Cloudinary 10MB free limit
+    let compressedFile = await compressImage(file);
+    progressBar.style.width = '60%';
+    const secureUrl = await uploadToCloudinary(compressedFile);
+    progressBar.style.width = '100%';
+    uploadedImageUrls.push(secureUrl);
+    syncHiddenInputs();
+    const slot = uploadedImageUrls.length;
+    placeholder.className = 'preview-item';
+    placeholder.innerHTML = `
+      <img src="${secureUrl}" alt="Product image ${slot}">
+      <div class="preview-overlay">
+        <button class="preview-remove" onclick="removeImage(${slot - 1}, this.closest('.preview-item'))">✕</button>
+        <span class="preview-badge">${slot === 1 ? 'Main Photo' : 'Photo ' + slot}</span>
+      </div>`;
+    progressWrap.style.display = 'none';
+    progressBar.style.width = '0';
+    showToast('Image ' + slot + ' uploaded ✓');
+  } catch (err) {
+    console.error(err);
+    showToast('Upload error: ' + err.message, true);
+    placeholder.remove();
+    progressWrap.style.display = 'none';
+  }
+}
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.add('drag-over');
+}
+function handleDragLeave(e) {
+  document.getElementById('uploadZone').classList.remove('drag-over');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  processFiles(files);
+}
+function handleFileSelect(e) {
+  const files = Array.from(e.target.files);
+  processFiles(files);
+  e.target.value = '';
+}
+function processFiles(files) {
+  const remaining = 5 - uploadedImageUrls.length;
+  if (remaining <= 0) { showToast('Maximum 5 images allowed', true); return; }
+  files.slice(0, remaining).forEach(file => {
+    if (file.size > 50 * 1024 * 1024) { 
+      showToast(file.name + ' is too large (max 50MB)', true); 
+      return; 
+    }
+    convertToBase64(file);
+  });
+}
+
+function removeImage(idx, el) {
+  uploadedImageUrls.splice(idx, 1);
+  el.remove();
+  syncHiddenInputs();
+  // Re-label and re-index remaining photos
+  document.querySelectorAll('#uploadPreviews .preview-item').forEach((item, i) => {
+    const badge = item.querySelector('.preview-badge');
+    if (badge) badge.textContent = i === 0 ? 'Main Photo' : 'Photo ' + (i + 1);
+    const btn = item.querySelector('.preview-remove');
+    if (btn) btn.setAttribute('onclick', `removeImage(${i}, this.closest('.preview-item'))`);
+  });
+  showToast('Image removed');
+}
+
+function syncHiddenInputs() {
+  document.getElementById('p-image1').value = uploadedImageUrls[0] || '';
+  document.getElementById('p-image2').value = uploadedImageUrls[1] || '';
+  document.getElementById('p-image3').value = uploadedImageUrls[2] || '';
+  document.getElementById('p-image4').value = uploadedImageUrls[3] || '';
+  document.getElementById('p-image5').value = uploadedImageUrls[4] || '';
+}
+
+function resetUploadZone() {
+  uploadedImageUrls = [];
+  document.getElementById('uploadPreviews').innerHTML = '';
+  document.getElementById('p-image1').value = '';
+  document.getElementById('p-image2').value = '';
+  document.getElementById('p-image3').value = '';
+  document.getElementById('p-image4').value = '';
+  document.getElementById('p-image5').value = '';
+  document.getElementById('uploadProgress').style.display = 'none';
+}
+
+// Hook into form clear button
+document.querySelector('.clear-btn')?.addEventListener('click', resetUploadZone);
+
+window.addEventListener('DOMContentLoaded', loadProducts);
+
+// ─── COLOR PICKER ─────────────────────────────────────────────────────────────
+let pickedColors = []; // [{hex, name}]
+
+// Large color name → hex dictionary (Indian textile + common colors)
+const COLOR_MAP = {
+  // Reds & Pinks
+  'red':'#CC0000','deep red':'#8B0000','dark red':'#8B0000','crimson':'#DC143C','scarlet':'#FF2400','ruby':'#9B111E','maroon':'#800000','burgundy':'#800020','wine':'#722F37','rose':'#FF007F','blush':'#FFB6C1','baby pink':'#FFB6C1','light pink':'#FFB6C1','hot pink':'#FF69B4','pink':'#FF69B4','magenta':'#FF00FF','fuchsia':'#FF00FF','dusty rose':'#DCAE96','old rose':'#C08081','coral':'#FF6B6B','salmon':'#FA8072','peach':'#FFCBA4',
+  // Oranges
+  'orange':'#FF6600','deep orange':'#FF4500','burnt orange':'#CC5500','tangerine':'#F28500','amber':'#FFBF00','saffron':'#FF9900','mango':'#FF8C00','terracotta':'#CC5733','rust':'#B7410E',
+  // Yellows & Golds
+  'yellow':'#FFD700','gold':'#C9973A','golden':'#FFD700','mustard':'#FFDB58','lemon':'#FFF44F','cream':'#FFFDD0','ivory':'#FAF5ED','off white':'#FAF0E6','champagne':'#F7E7CE','butter':'#FFFACD','pale yellow':'#FFFF99','maize':'#FBEC5D',
+  // Greens
+  'green':'#228B22','dark green':'#006400','forest green':'#228B22','bottle green':'#006A4E','emerald':'#50C878','jade':'#00A86B','teal':'#008080','sea green':'#2E8B57','mint':'#98FF98','mint green':'#98FF98','sage':'#BCB88A','olive':'#808000','army green':'#4B5320','lime':'#00FF00','pistachio':'#93C572','pista':'#93C572','turquoise':'#40E0D0','aqua':'#00FFFF','cyan':'#00FFFF',
+  // Blues
+  'blue':'#0047AB','dark blue':'#00008B','navy':'#001F5B','navy blue':'#001F5B','royal blue':'#4169E1','cobalt':'#0047AB','sky blue':'#87CEEB','light blue':'#ADD8E6','baby blue':'#89CFF0','powder blue':'#B0E0E6','denim':'#1560BD','indigo':'#4B0082','steel blue':'#4682B4','cerulean':'#007BA7','sapphire':'#0F52BA','prussian blue':'#003153','midnight blue':'#191970','periwinkle':'#CCCCFF',
+  // Purples & Violets
+  'purple':'#800080','violet':'#EE82EE','lavender':'#E6E6FA','lilac':'#C8A2C8','mauve':'#E0B0FF','plum':'#DDA0DD','orchid':'#DA70D6','amethyst':'#9966CC','grape':'#6F2DA8','mulberry':'#C54B8C','berry':'#8E3179',
+  // Browns & Earthy
+  'brown':'#964B00','dark brown':'#654321','tan':'#D2B48C','camel':'#C19A6B','beige':'#F5F5DC','khaki':'#C3B091','chocolate':'#7B3F00','coffee':'#6F4E37','mahogany':'#C04000','walnut':'#773F1A','chestnut':'#954535','sienna':'#882D17','copper':'#B87333','bronze':'#CD7F32','nude':'#E8CDAA','skin':'#FFD9B3','sand':'#C2B280','taupe':'#483C32',
+  // Whites & Greys
+  'white':'#FFFFFF','pure white':'#FFFFFF','off white':'#FAF0E6','grey':'#808080','gray':'#808080','silver':'#C0C0C0','charcoal':'#36454F','slate':'#708090','ash':'#B2BEB5','smoke':'#738276',
+  // Blacks
+  'black':'#000000','jet black':'#0A0A0A','deep black':'#000000',
+  // Indian Saree Specific
+  'kanchi':'#8B1A1A','zari':'#CFB53B','paithani':'#006400','banarasi':'#800020','chanderi':'#FFD700','bandhani':'#FF4500','kanjivaram':'#8B0000','tussar':'#C19A6B','raw silk':'#E8D5B7','silk':'#FAF0E6','pastel':'#FFD1DC','dual tone':'#9B59B6','ombre':'#FF6B6B',
+};
+
+function nameToHex(name) {
+  if (!name) return null;
+  const key = name.toLowerCase().trim();
+  if (COLOR_MAP[key]) return COLOR_MAP[key];
+  // Partial match
+  for (const [k, v] of Object.entries(COLOR_MAP)) {
+    if (key.includes(k) || k.includes(key)) return v;
+  }
+  return null;
+}
+
+function getSuggestions(input) {
+  if (!input || input.length < 2) return [];
+  const q = input.toLowerCase().trim();
+  const results = [];
+  for (const [name, hex] of Object.entries(COLOR_MAP)) {
+    if (name.startsWith(q) || name.includes(q)) {
+      results.push({ name: name.charAt(0).toUpperCase() + name.slice(1), hex });
+    }
+    if (results.length >= 8) break;
+  }
+  return results;
+}
+
+function onColorNameType(val) {
+  const hex = nameToHex(val);
+  if (hex) {
+    document.getElementById('colorPickerHex').value = hex;
+    document.getElementById('hexPreview').style.background = hex;
+  }
+  // Show suggestions
+  const box = document.getElementById('colorSuggestBox');
+  const suggs = getSuggestions(val);
+  if (suggs.length && val.length >= 2) {
+    box.style.display = 'block';
+    box.innerHTML = suggs.map(s => `
+      <div onclick="selectSuggestion('${s.name}','${s.hex}')"
+        style="display:flex;align-items:center;gap:.6rem;padding:8px 12px;cursor:pointer;font-size:12px;transition:background .15s"
+        onmouseover="this.style.background='var(--warm)'" onmouseout="this.style.background='transparent'">
+        <span style="width:18px;height:18px;border-radius:50%;background:${s.hex};flex-shrink:0;border:1px solid rgba(0,0,0,.12)"></span>
+        <span>${s.name}</span>
+        <span style="margin-left:auto;font-size:10px;color:var(--muted);font-family:monospace">${s.hex}</span>
+      </div>`).join('');
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+function selectSuggestion(name, hex) {
+  document.getElementById('colorNameInput').value = name;
+  document.getElementById('colorPickerHex').value = hex;
+  document.getElementById('hexPreview').style.background = hex;
+  document.getElementById('colorSuggestBox').style.display = 'none';
+}
+
+// Close suggestions on outside click
+document.addEventListener('click', function(e) {
+  const box = document.getElementById('colorSuggestBox');
+  if (box && !box.contains(e.target) && e.target.id !== 'colorNameInput') {
+    box.style.display = 'none';
+  }
+});
+
+// Sync hex preview when color wheel is used manually
+document.addEventListener('DOMContentLoaded', function() {
+  const hexInput = document.getElementById('colorPickerHex');
+  if (hexInput) {
+    hexInput.addEventListener('input', function() {
+      document.getElementById('hexPreview').style.background = this.value;
+    });
+  }
+});
+
+function addColor() {
+  const hex = document.getElementById('colorPickerHex').value;
+  const name = document.getElementById('colorNameInput').value.trim();
+  if (!name) { showToast('Please enter a color name', true); return; }
+  if (pickedColors.length >= 8) { showToast('Maximum 8 colors', true); return; }
+  pickedColors.push({ hex, name });
+  renderColorPills();
+  document.getElementById('colorNameInput').value = '';
+  document.getElementById('colorSuggestBox').style.display = 'none';
+  syncColorInputs();
+}
+
+function removeColor(i) {
+  pickedColors.splice(i, 1);
+  renderColorPills();
+  syncColorInputs();
+}
+
+function renderColorPills() {
+  const wrap = document.getElementById('colorPickerWrap');
+  wrap.innerHTML = pickedColors.map((c, i) => `
+    <div style="display:inline-flex;align-items:center;gap:.35rem;background:var(--warm);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 6px;font-size:12px">
+      <span style="width:16px;height:16px;border-radius:50%;background:${c.hex};display:inline-block;border:1px solid rgba(0,0,0,.12)"></span>
+      <span>${c.name}</span>
+      <button type="button" onclick="removeColor(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;line-height:1;padding:0 2px">&times;</button>
+    </div>`).join('');
+}
+
+function syncColorInputs() {
+  document.getElementById('p-colors').value = pickedColors.map(c => c.hex).join(',');
+  document.getElementById('p-colorNames').value = pickedColors.map(c => c.name).join(',');
+}
+
+function resetColors() {
+  pickedColors = [];
+  renderColorPills();
+  syncColorInputs();
+}
+
+// ─── EDIT PRODUCT ─────────────────────────────────────────────────────────────
+let editingProductId = null;
+
+function editProduct(id) {
+  const p = allProducts.find(x => x.id === id);
+  if (!p) return;
+  editingProductId = id;
+
+  document.getElementById('formTitle').textContent = 'Edit Product';
+  document.getElementById('submitBtn').textContent = 'Update Product';
+  document.getElementById('p-name').value = p.name || '';
+  document.getElementById('p-price').value = p.price || '';
+  document.getElementById('p-originalPrice').value = p.originalPrice || '';
+  document.getElementById('p-tag').value = p.tag || '';
+  document.getElementById('p-category').value = p.category || 'sarees';
+  document.getElementById('p-badge').value = p.badge || '';
+  document.getElementById('p-section').value = p.section || 'featured';
+  document.getElementById('p-description').value = p.description || '';
+  document.getElementById('p-sizes').value = (p.sizes || []).join(', ');
+  document.getElementById('p-length').value = (p.sareeDetails && p.sareeDetails.length) ? p.sareeDetails.length : '';
+  document.getElementById('p-instagram').value = p.instagramLink || '';
+
+  // Load existing colors into picker
+  pickedColors = [];
+  if (p.colors && p.colorNames) {
+    p.colors.forEach((hex, i) => {
+      pickedColors.push({ hex, name: p.colorNames[i] || hex });
+    });
+  } else if (p.colors) {
+    p.colors.forEach(hex => pickedColors.push({ hex, name: hex }));
+  }
+  renderColorPills();
+  syncColorInputs();
+
+  // Load existing images into preview
+  uploadedImageUrls = p.images || (p.image ? [p.image] : []);
+  const previews = document.getElementById('uploadPreviews');
+  previews.innerHTML = uploadedImageUrls.map((url, i) => `
+    <div class="preview-item">
+      <img src="${url}" alt="Photo ${i+1}">
+      <div class="preview-overlay">
+        <button class="preview-remove" onclick="removeImage(${i}, this.closest('.preview-item'))">✕</button>
+        <span class="preview-badge">${i === 0 ? 'Main Photo' : 'Photo ' + (i+1)}</span>
+      </div>
+    </div>`).join('');
+  syncHiddenInputs();
+
+  // Scroll to form
+  document.getElementById('productForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showToast('Editing: ' + p.name);
+}
+
+function cancelEdit() {
+  editingProductId = null;
+  document.getElementById('formTitle').textContent = 'Add New Product';
+  document.getElementById('submitBtn').textContent = 'Add Product';
+  document.getElementById('productForm').reset();
+  resetUploadZone();
+  resetColors();
+}
+
+// ─── OVERRIDE FORM SUBMIT to handle edit vs add ───────────────────────────────
+document.getElementById('productForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  if (uploadedImageUrls.length === 0) {
+    showToast('Please upload at least 1 product image', true);
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = editingProductId ? 'Updating...' : 'Adding...';
+
+  const colorsStr = document.getElementById('p-colors').value.trim();
+  const colorNamesStr = document.getElementById('p-colorNames').value.trim();
+  const sizesStr = document.getElementById('p-sizes').value.trim();
+  const lengthStr = document.getElementById('p-length').value.trim();
+
+  const productData = {
+    name: document.getElementById('p-name').value,
+    price: parseInt(document.getElementById('p-price').value),
+    originalPrice: parseInt(document.getElementById('p-originalPrice').value) || null,
+    tag: document.getElementById('p-tag').value,
+    category: document.getElementById('p-category').value,
+    badge: document.getElementById('p-badge').value,
+    section: document.getElementById('p-section').value,
+    description: document.getElementById('p-description').value,
+    image: uploadedImageUrls[0],
+    images: uploadedImageUrls.slice(0, 5),
+    sareeDetails: lengthStr ? { length: lengthStr, fabric: 'Silk', weave: 'Handloom', zari: 'Gold' } : null,
+    instagramLink: document.getElementById('p-instagram').value.trim() || null,
+    rating: 0, reviews: 0
+  };
+  if (colorsStr) productData.colors = colorsStr.split(',').map(c => c.trim());
+  if (colorNamesStr) productData.colorNames = colorNamesStr.split(',').map(c => c.trim());
+  if (sizesStr) productData.sizes = sizesStr.split(',').map(s => s.trim());
+
+  try {
+    if (editingProductId) {
+      await db.collection('products').doc(editingProductId).update(productData);
+      showToast('Product updated successfully!');
+    } else {
+      productData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection('products').add(productData);
+      showToast('Product added successfully!');
+    }
+    cancelEdit();
+    loadProducts();
+  } catch (err) {
+    console.error(err);
+    showToast('Error: ' + err.message, true);
+  }
+  btn.disabled = false;
+  btn.textContent = editingProductId ? 'Update Product' : 'Add Product';
+}, { once: false });
+
+</script>
+
+</body>
+</html>
